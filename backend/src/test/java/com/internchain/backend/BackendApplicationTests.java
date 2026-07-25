@@ -1,4 +1,4 @@
-package com.interchain.backend;
+package com.internchain.backend;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
