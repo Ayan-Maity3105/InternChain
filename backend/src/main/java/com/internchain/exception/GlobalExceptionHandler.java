@@ -19,6 +19,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
+    // validations of input field
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidations(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
