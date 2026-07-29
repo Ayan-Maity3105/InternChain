@@ -20,4 +20,14 @@
 - Commits: `feat: add Company entity and CompanySize enum`, `feat: add CompanyRepository`,
   `fix: validations on CompanyRegisterRequest`
 
+### July 26, 2026
+
+- Built: DuplicateEmailException class, GlobalExceptionHandler
+- Purpose: DuplicateEmailException is thrown when a registration attempt uses an email
+  that already exists in the DB. GlobalExceptionHandler centrally catches it (and
+  validation failures) and converts them into clean JSON error responses instead of
+  raw stack traces.
+- Commits: `feat: add DuplicateEmailException`, `feat: add global exception handling
+  for duplicate email and validation errors`
+
 **Status:** 🟡 In Progress
