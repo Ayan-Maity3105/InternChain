@@ -1,5 +1,5 @@
 ## Sprint 1 — Backend Foundation
-Date: July 19, 2026
+### Date: July 19, 2026
 
 - Generated Spring Boot 3.5.x project (Java 21, Maven) via Spring Initializr
 - Group: com.internchain, Artifact: backend
@@ -9,4 +9,15 @@ Date: July 19, 2026
 - Configured application.properties: local MySQL (internchain_db), JPA/Hibernate, JWT secret, mail (placeholder)
 - Verified: application starts cleanly, connects to MySQL, no tables created (expected, no entities yet)
 
-Status: ✅ Sprint 1 Complete
+**Status:** ✅ Sprint 1 Complete
+
+## Sprint 2: Company Module
+### July 25, 2026
+
+- Built: Company entity, CompanySize enum, CompanyRepository (existsByEmail, findByEmail)
+- Fixed: industry/companySize were conflated into one field — split correctly; createdAt
+  was LocalDate — corrected to LocalDateTime
+- Commits: `feat: add Company entity and CompanySize enum`, `feat: add CompanyRepository`,
+  `fix: validations on CompanyRegisterRequest`
+
+**Status:** 🟡 In Progress
