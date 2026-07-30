@@ -30,4 +30,14 @@
 - Commits: `feat: add DuplicateEmailException`, `feat: add global exception handling
   for duplicate email and validation errors`
 
+### July 29, 2026
+
+- Built: PasswordConfig (BCrypt bean), CompanyService (register logic — uniqueness
+  check, password hashing, save, map to response), CompanyController (POST
+  /api/company/register endpoint)
+- Fixed: CompanyController initially used @RestControllerAdvice instead of
+  @RestController + @RequestMapping — corrected; added missing RestController import
+- Commits: `feat: add PasswordConfig with BCrypt bean`, `feat: implement company
+  registration service`, `feat: add company registration controller endpoint`
+
 **Status:** 🟡 In Progress
