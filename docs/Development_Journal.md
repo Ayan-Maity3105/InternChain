@@ -47,4 +47,11 @@
   SecurityConfig defines which endpoints require authentication vs are public.
 - Commits: `feat: add JWT security infrastructure (JwtUtil, JwtAuthFilter, SecurityConfig)`
 
+### July 30, 2026
+- Fixed: BackendApplication was nested inside com.internchain.backend instead of
+    com.internchain directly — caused Spring Boot's component scan to miss every
+    entity/service/controller in sibling packages, so no tables were created and no
+    error was shown
+- Commits: `fix: move BackendApplication to correct package for component scanning`
+
 **Status:** 🟡 In Progress
