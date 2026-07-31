@@ -40,4 +40,11 @@
 - Commits: `feat: add PasswordConfig with BCrypt bean`, `feat: implement company
   registration service`, `feat: add company registration controller endpoint`
 
+### July 30, 2026
+- Built: JWT Security infrastructure (JwtUtil, JwtAuthFilter, SecurityConfig) — these
+  three files together handle JWT authentication. JwtUtil generates and reads JWTs,
+  JwtAuthFilter intercepts incoming requests and extracts/validates the token, and
+  SecurityConfig defines which endpoints require authentication vs are public.
+- Commits: `feat: add JWT security infrastructure (JwtUtil, JwtAuthFilter, SecurityConfig)`
+
 **Status:** 🟡 In Progress
