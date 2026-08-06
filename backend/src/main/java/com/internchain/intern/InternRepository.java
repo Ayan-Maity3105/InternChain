@@ -7,5 +7,5 @@ import java.util.Optional;
 public interface InternRepository extends JpaRepository<Intern, Long> {
     Optional<Intern> findByEmail(String email);
 
-    boolean existByEmail(String email);
+    Boolean existsByEmail(String email);
 }
