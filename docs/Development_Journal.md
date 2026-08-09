@@ -116,3 +116,120 @@
 endpoint (success case, duplicate email case, validation failure case)
 
 **Status:** ✅ Sprint 2 Complete
+
+## Sprint 3: Auth and Intern Module
+
+### August 04, 2026
+
+- Built: LoginRequest Dto for shared login endpoint
+- Purpose: LoginRequest Dto handles the data submitted during the time of login. It is a shared endpoint between the Company and Interns. 
+- Commits: `feat: add LoginRequest DTO for shared login endpoint`
+
+### August 05, 2026
+
+- Built: InternEntity, InternRepository, InternDto (InternCreateRequest, SetPasswordRequest) and OtpGenerator for Intern Verification.
+- Purpose: InternCreateRequest handles the interns created by the Company while SetPasswordRequest handles the password change request from the interns. OtpGenerator is responsible for generating the one time password sent to the intern for first time login to the InternChain app.
+- Fixed: InternLoginRequest was created initially but later realized that it has no use since we don't have separate login request for intern. Both Company and Interns share one login endpoint, the backend then decides who they are who JWT token. (InternLoginRequest was later deleted — see note above)
+- Key Decision made: Under the InternEntity, the isFirstLogin is initialized in the OnCreate method annotated with @PrePersist so that isFirstLogin is automatically initialized when a new intern is created by the company.
+- Commits: `feat: add Intern entity and InternRespository`, `feat: add Intern Dto - InternCreateRequest, InternLoginRequest, SetPasswordRequest`, `feat: add OtpGenerator for Intern verification`
+
+### August 06, 2026
+- Problem: During a merge with main, the frontend-web directory disappeared from
+  the main branch (likely caused by a git add . during conflict resolution while
+  frontend-web didn't exist locally yet)
+- Fixed: Restored frontend-web via git checkout <commit> -- frontend-web, committed,
+  and pushed
+- Also set up branch workflow going forward: created backend-dev branch, agreed to
+  scope git add to specific paths rather than git add ., and always pull main before
+  starting work each session
+- Commits: `fix: restore frontend-web folder lost during merge conflict resolution`
+
+### August 08, 2026
+
+- Built: EmailService, InternService, InternController, AuthController, DTOs (InternResponse, LoginResponse)
+- Purpose: When any intern is being registered by the company, EmailService is responsible for sending the Otp required by the Interns for logging in their account. InternService handles the business logic creating the intern and resetting the password. AuthController handles the request for login endpoints while InternController manages the intern creation endpoints. InternResponse and LoginResponse DTOs are used to send structure response to the user.
+- Commits: `feat: add EmailService for sending Otp`, `feat: add InternService and InternResponse Dto`, `feat: add InternController`, `feat: add LoginResponse Dto`, `feat: add AuthController for validating login`
+
+### Sprint 3 Retrospective — Auth and Intern Module
+
+**Key decisions made**
+- One shared login endpoint (`/api/auth/login`) instead of separate Company/Intern
+  login endpoints — the backend checks the Company table first, then the Intern
+  table, and embeds the resolved role in the JWT claims. Keeps the frontend simple
+  (one login form, no need to know the account type in advance) and keeps auth logic
+  centralized in one place.
+- Interns don't self-register — a Company creates the Intern record, the system
+  generates and emails a one-time OTP, and the intern's first login uses that OTP as
+  their password. `isFirstLogin` (defaulted to `true` inside `@PrePersist`) signals
+  the frontend to force a password-reset screen before granting normal access.
+- The plaintext OTP is never persisted — only its BCrypt hash is stored in
+  `passwordHash`, identical to how a normal password would be stored. Login logic
+  doesn't need to know or care whether it's validating an OTP or a real password —
+  `passwordEncoder.matches()` works the same either way.
+- `companyId` on `Intern` is a plain `Long` FK, not a `@ManyToOne` JPA relationship —
+  avoids lazy-loading pitfalls and matches the ER doc's explicit design.
+- Deleted `InternLoginRequest` after creating it — realized it duplicated `LoginRequest`
+  unnecessarily, since both Company and Intern share one login DTO and one endpoint.
+
+**Concepts learned**
+- `SecureRandom` vs `Math.random()` — `SecureRandom` is required for anything
+  security-sensitive (OTPs, tokens), since `Math.random()` is predictable enough to
+  be guessable.
+- `Optional<T>` handling with `.isPresent()` + `.get()`, and why `.isPresent()` must
+  come first in an `&&` chain (short-circuit evaluation prevents calling `.get()` on
+  an empty Optional).
+- `ResponseEntity<?>` — needed when a single endpoint can return genuinely different
+  body shapes depending on outcome (a DTO on success, a plain error map on failure).
+- `JavaMailSender` — Spring Boot auto-configures this bean purely from
+  `spring.mail.*` properties; no manual bean setup required, just correct config
+  (Gmail App Password, not the real account password).
+- `Map<String, Object>` for JWT claims — needed since claims mix types (String role,
+  Long id, Boolean firstLogin); `HashMap` + `.put()` is more practical here than
+  `Map.of()` once you're past two or three entries.
+- Constructor injection scaling to four dependencies at once (`AuthController`) — same
+  pattern as every prior service/controller, just more parameters.
+- Git: the difference between a clean merge and a careless `git add .` during conflict
+  resolution — the latter can silently drop untracked local folders from the resulting
+  commit.
+
+**Problems hit + how they were solved**
+- **Problem:** `OtpGenerator` used multiplication (`100000 * random.nextInt(900000)`)
+  instead of addition, producing enormous invalid numbers instead of 6-digit OTPs.
+  **Fix:** corrected to `100000 + random.nextInt(900000)`.
+- **Problem:** `SetPasswordRequest` used `@Min(value = 8)` to validate password length
+  — `@Min` validates numeric values, not string length.
+  **Fix:** replaced with `@Size(min = 8)`, matching the pattern already used in
+  `CompanyRegisterRequest`.
+- **Problem:** `InternService.setPassword()` updated the `Intern` object's fields in
+  memory but never called `internRepository.save()` — the password change silently
+  never persisted to the database, despite the method returning successfully with no
+  error.
+  **Fix:** added the explicit `save()` call. Caught during end-to-end Postman testing
+  (Test 5 — logging in again with the new password would have failed without this fix).
+- **Problem:** `InternRepository` had a typo, `existByEmail` instead of `existsByEmail`
+  — didn't match Spring Data JPA's recognized method-naming pattern.
+  **Fix:** corrected the method name.
+- **Problem (biggest one):** while resolving a merge conflict between local and remote
+  `main`, Shlok's `frontend-web` folder disappeared from the repository entirely,
+  with no explicit deletion commit showing why. Root cause likely a `git add .` run
+  during conflict resolution while `frontend-web` didn't exist in the local working
+  directory yet — Git staged its absence as though it had been deleted.
+  **Fix:** restored the folder via `git checkout <last-good-commit> -- frontend-web`,
+  committed, and pushed. Adopted new team practices going forward: always
+  `git pull origin main` before starting work, scope `git add` to specific paths
+  instead of `git add .`, and use separate `backend-dev`/`frontend-dev` branches with
+  PRs into `main` rather than committing directly to `main`.
+
+**Endpoints delivered**
+
+| Method | Path | Auth required | Purpose |
+|---|---|---|---|
+| POST | /api/auth/login | No (public) | Shared login for Company and Intern, resolves role and returns JWT |
+| POST | /api/intern/create | Yes (Company JWT) | Company creates a new intern; OTP emailed |
+| POST | /api/intern/set-password | Yes (Intern JWT, from OTP login) | Intern sets their real password on first login |
+
+**Postman collection updated:** Yes — full flow tested end-to-end (Company login →
+create intern → OTP login → set password → login with new password), plus edge cases
+(wrong password, duplicate intern email, missing auth header on protected endpoint)
+
+**Status:** ✅ Sprint 3 Complete
