@@ -116,3 +116,36 @@
 endpoint (success case, duplicate email case, validation failure case)
 
 **Status:** ✅ Sprint 2 Complete
+
+## Sprint 3: Auth and Intern Module
+
+### August 04, 2026
+
+- Built: LoginRequest Dto for shared login endpoint
+- Purpose: LoginRequest Dto handles the data submitted during the time of login. It is a shared endpoint between the Company and Interns. 
+- Commits: `feat: add LoginRequest DTO for shared login endpoint`
+
+### August 05, 2026
+
+- Built: InternEntity, InternRepository, InternDto (InternCreateRequest, SetPasswordRequest) and OtpGenerator for Intern Verification.
+- Purpose: InternCreateRequest handles the interns created by the Company while SetPasswordRequest handles the password change request from the interns. OtpGenerator is responsible for generating the one time password sent to the intern for first time login to the InternChain app.
+- Fixed: InternLoginRequest was created initially but later realized that it has no use since we don't have separate login request for intern. Both Company and Interns share one login endpoint, the backend then decides who they are who JWT token. (InternLoginRequest was later deleted — see note above)
+- Key Decision made: Under the InternEntity, the isFirstLogin is initialized in the OnCreate method annotated with @PrePersist so that isFirstLogin is automatically initialized when a new intern is created by the company.
+- Commits: `feat: add Intern entity and InternRespository`, `feat: add Intern Dto - InternCreateRequest, InternLoginRequest, SetPasswordRequest`, `feat: add OtpGenerator for Intern verification`
+
+### August 06, 2026
+- Problem: During a merge with main, the frontend-web directory disappeared from
+  the main branch (likely caused by a git add . during conflict resolution while
+  frontend-web didn't exist locally yet)
+- Fixed: Restored frontend-web via git checkout <commit> -- frontend-web, committed,
+  and pushed
+- Also set up branch workflow going forward: created backend-dev branch, agreed to
+  scope git add to specific paths rather than git add ., and always pull main before
+  starting work each session
+- Commits: `fix: restore frontend-web folder lost during merge conflict resolution`
+
+### August 08, 2026
+
+- Built: EmailService, InternService, InternController, AuthController, DTOs (InternResponse, LoginResponse)
+- Purpose: When any intern is being registered by the company, EmailService is responsible for sending the Otp required by the Interns for logging in their account. InternService handles the business logic creating the intern and resetting the password. AuthController handles the request for login endpoints while InternController manages the intern creation endpoints. InternResponse and LoginResponse DTOs are used to send structure response to the user.
+- Commits: `feat: add EmailService for sending Otp`, `feat: add InternService and InternResponse Dto`, `feat: add InternController`, `feat: add LoginResponse Dto`, `feat: add AuthController for validating login`
