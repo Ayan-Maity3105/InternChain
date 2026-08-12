@@ -1,11 +1,14 @@
 package com.internchain.intern;
 
 import com.internchain.common.EmailService;
+import com.internchain.company.Company;
 import com.internchain.exception.DuplicateEmailException;
 import com.internchain.intern.dto.InternCreateRequest;
 import com.internchain.intern.dto.InternResponse;
 import com.internchain.intern.dto.SetPasswordRequest;
 import com.internchain.util.OtpGenerator;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -60,5 +63,16 @@ public class InternService {
                         intern.getEmail(),
                         intern.getCreatedAt()
                 )).toList();
+    }
+
+    public InternResponse getIntern(Long internId, Company company) {
+        Intern intern = internRepository.findById(internId)
+                .orElseThrow(() -> new RuntimeException("Intern not found"));
+
+        if (!intern.getCompanyId().equals(company.getId())) {
+            throw new RuntimeException("Intern not found");
+        }
+
+        return new InternResponse(intern.getId(), intern.getName(), intern.getEmail(), intern.getCreatedAt());
     }
 }

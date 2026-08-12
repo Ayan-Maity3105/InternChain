@@ -42,7 +42,7 @@ public class InternController {
         return ResponseEntity.ok("Password updated successfully");
     }
 
-    // intern-only: view particular intern profile
+    // intern-only: view logged in  intern profile
     @GetMapping("/me")
     public ResponseEntity<InternResponse> getProfile(Authentication authentication) {
         Intern intern = internRepository.findByEmail(authentication.getName())
@@ -68,5 +68,15 @@ public class InternController {
         List<InternResponse> interns = internService.getAllInterns(companyId);
 
         return ResponseEntity.ok(interns);
+    }
+
+    // company-role: fetch a particular company
+    @GetMapping("/{id}")
+    public ResponseEntity<InternResponse> getIntern(@PathVariable Long id, Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("Company not found"));
+
+        InternResponse response = internService.getIntern(id, company);
+        return ResponseEntity.ok(response);
     }
 }
