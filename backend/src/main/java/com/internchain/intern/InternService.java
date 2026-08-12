@@ -9,6 +9,7 @@ import com.internchain.util.OtpGenerator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -47,5 +48,17 @@ public class InternService {
         intern.setPasswordHash(passwordEncoder.encode(setPasswordRequest.getNewPassword()));
         intern.setIsFirstLogin(false);
         internRepository.save(intern);
+    }
+
+    public List<InternResponse> getAllInterns(Long companyId) {
+        List<Intern> interns = internRepository.findByCompanyId(companyId);
+
+        return interns.stream()
+                .map(intern -> new InternResponse(
+                        intern.getId(),
+                        intern.getName(),
+                        intern.getEmail(),
+                        intern.getCreatedAt()
+                )).toList();
     }
 }

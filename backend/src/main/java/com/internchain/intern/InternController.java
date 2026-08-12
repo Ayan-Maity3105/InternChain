@@ -9,20 +9,21 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/intern")
 public class InternController {
     private final InternService internService;
     private final CompanyRepository companyRepository;
+    private final InternRepository internRepository;
 
-    public InternController (InternService internService, CompanyRepository companyRepository) {
+    public InternController (InternService internService, CompanyRepository companyRepository, InternRepository internRepository) {
         this.internService = internService;
         this.companyRepository = companyRepository;
+        this.internRepository = internRepository;
     }
 
     // Company-only: creates an intern under their own companyId (extracted from JWT, not request body)
@@ -39,5 +40,33 @@ public class InternController {
     public ResponseEntity<String> setPassword(@Valid @RequestBody SetPasswordRequest setPasswordRequest) {
         internService.setPassword(setPasswordRequest);
         return ResponseEntity.ok("Password updated successfully");
+    }
+
+    // intern-only: view particular intern profile
+    @GetMapping("/me")
+    public ResponseEntity<InternResponse> getProfile(Authentication authentication) {
+        Intern intern = internRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("Intern not found"));
+
+        InternResponse response = new InternResponse(
+                intern.getId(),
+                intern.getName(),
+                intern.getEmail(),
+                intern.getCreatedAt()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    // company-role: fetch all interns for the currently logged in company
+    @GetMapping()
+    public ResponseEntity<List<InternResponse>> getAllInterns(Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("Company not found"));
+
+        Long companyId = company.getId();
+        List<InternResponse> interns = internService.getAllInterns(companyId);
+
+        return ResponseEntity.ok(interns);
     }
 }
