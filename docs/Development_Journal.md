@@ -233,3 +233,27 @@ create intern → OTP login → set password → login with new password), plus 
 (wrong password, duplicate intern email, missing auth header on protected endpoint)
 
 **Status:** ✅ Sprint 3 Complete
+
+## Sprint 4: Internship Module
+
+### August 10, 2026
+
+- Built: Internship Entity, InternshipStatus Enum and InternshipRepository
+- Commits: `feat: add Internship entity and InternshipStatus enum`, `feat: add InternshipRepository`
+
+### August 12, 2026 - Gap filling for Company and Intern modules (before continuing Internship)
+
+- Identified missing API endpoints across Company and Intern Module.
+- Built: CompanyUpdateRequest DTO for handling company profile updates. GET/PATCH /api/company/me, GET /api/intern/me, GET /api/intern,
+  GET /api/intern/{id} with ownership check
+- Commits: `eat: add CompanyUpdateRequest DTO for handling profile updates`, `feat: add company profile get and update endpoints`, `feat: add intern profile view and company intern listing endpoints`, `feat: add intern profile view at company level`
+
+### August 13, 2026
+
+- Fixed: uncaught RuntimeException from .orElseThrow() calls was propagating through
+  Spring Security's filter chain and being converted to 403 Forbidden instead of a
+  proper error response, since GlobalExceptionHandler had no catch-all handler for it
+- Added ResourceNotFoundException (dedicated exception type) + handler mapping it to
+  404, replaced RuntimeException with it across Company, Intern, and Auth modules
+- Commits: `fix: return proper 404 for not-found cases instead of 403 via dedicated
+  ResourceNotFoundException`
