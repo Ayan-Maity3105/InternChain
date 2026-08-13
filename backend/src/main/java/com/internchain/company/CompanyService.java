@@ -4,6 +4,7 @@ import com.internchain.company.dto.CompanyRegisterRequest;
 import com.internchain.company.dto.CompanyResponse;
 import com.internchain.company.dto.CompanyUpdateRequest;
 import com.internchain.exception.DuplicateEmailException;
+import com.internchain.exception.ResourceNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -37,7 +38,7 @@ public class CompanyService {
     // update company
     public CompanyResponse updateProfile(Long companyId, CompanyUpdateRequest companyUpdateRequest) {
         Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new RuntimeException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
 
         if(companyUpdateRequest.getCompanyName() != null) {
             company.setCompanyName(companyUpdateRequest.getCompanyName());

@@ -3,6 +3,7 @@ package com.internchain.company;
 import com.internchain.company.dto.CompanyRegisterRequest;
 import com.internchain.company.dto.CompanyResponse;
 import com.internchain.company.dto.CompanyUpdateRequest;
+import com.internchain.exception.ResourceNotFoundException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +30,7 @@ public class CompanyController {
     @GetMapping("/me")
     public ResponseEntity<CompanyResponse> getCompany(Authentication authentication) {
         Company company = companyRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
         CompanyResponse companyResponse = new CompanyResponse(
                 company.getId(),
                 company.getCompanyName(),
@@ -45,7 +46,7 @@ public class CompanyController {
     @PatchMapping("/me")
     public ResponseEntity<CompanyResponse> updateCompany(@RequestBody CompanyUpdateRequest companyUpdateRequest, Authentication authentication) {
         Company company = companyRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
 
         Long companyId = company.getId();
         CompanyResponse response = companyService.updateProfile(companyId, companyUpdateRequest);

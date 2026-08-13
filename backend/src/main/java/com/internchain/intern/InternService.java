@@ -3,6 +3,7 @@ package com.internchain.intern;
 import com.internchain.common.EmailService;
 import com.internchain.company.Company;
 import com.internchain.exception.DuplicateEmailException;
+import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.intern.dto.InternCreateRequest;
 import com.internchain.intern.dto.InternResponse;
 import com.internchain.intern.dto.SetPasswordRequest;
@@ -67,7 +68,7 @@ public class InternService {
 
     public InternResponse getIntern(Long internId, Company company) {
         Intern intern = internRepository.findById(internId)
-                .orElseThrow(() -> new RuntimeException("Intern not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Intern not found"));
 
         if (!intern.getCompanyId().equals(company.getId())) {
             throw new RuntimeException("Intern not found");

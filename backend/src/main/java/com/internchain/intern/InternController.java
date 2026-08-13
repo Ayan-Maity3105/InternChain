@@ -2,6 +2,7 @@ package com.internchain.intern;
 
 import com.internchain.company.Company;
 import com.internchain.company.CompanyRepository;
+import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.intern.dto.InternCreateRequest;
 import com.internchain.intern.dto.InternResponse;
 import com.internchain.intern.dto.SetPasswordRequest;
@@ -30,7 +31,7 @@ public class InternController {
     @PostMapping("/create")
     public ResponseEntity<InternResponse> createIntern(@Valid @RequestBody InternCreateRequest internCreateRequest, Authentication authentication) {
         Company company = companyRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
         Long companyId = company.getId();
         InternResponse savedIntern = internService.createIntern(companyId, internCreateRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedIntern);
@@ -46,7 +47,7 @@ public class InternController {
     @GetMapping("/me")
     public ResponseEntity<InternResponse> getProfile(Authentication authentication) {
         Intern intern = internRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Intern not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Intern not found"));
 
         InternResponse response = new InternResponse(
                 intern.getId(),
@@ -62,7 +63,7 @@ public class InternController {
     @GetMapping()
     public ResponseEntity<List<InternResponse>> getAllInterns(Authentication authentication) {
         Company company = companyRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
 
         Long companyId = company.getId();
         List<InternResponse> interns = internService.getAllInterns(companyId);
@@ -74,7 +75,7 @@ public class InternController {
     @GetMapping("/{id}")
     public ResponseEntity<InternResponse> getIntern(@PathVariable Long id, Authentication authentication) {
         Company company = companyRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
 
         InternResponse response = internService.getIntern(id, company);
         return ResponseEntity.ok(response);
