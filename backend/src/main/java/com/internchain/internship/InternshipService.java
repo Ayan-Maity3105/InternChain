@@ -1,8 +1,11 @@
 package com.internchain.internship;
 
+import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.internship.dto.InternshipCreateRequest;
 import com.internchain.internship.dto.InternshipResponse;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class InternshipService {
@@ -38,6 +41,44 @@ public class InternshipService {
                 response.getDescription(),
                 response.getStatus(),
                 response.getCreatedAt()
+        );
+    }
+
+    public List<InternshipResponse> getAllInternship(Long companyId) {
+        List<Internship> internships = internshipRepository.findByCompanyId(companyId);
+
+        return internships.stream()
+                .map(internship -> new InternshipResponse(
+                        internship.getId(),
+                        internship.getCompanyId(),
+                        internship.getTitle(),
+                        internship.getDomain(),
+                        internship.getStartDate(),
+                        internship.getEndDate(),
+                        internship.getDescription(),
+                        internship.getStatus(),
+                        internship.getCreatedAt()
+                )).toList();
+    }
+
+    public InternshipResponse getInternship(Long internshipId, Long companyId) {
+        Internship internship = internshipRepository.findById(internshipId)
+                .orElseThrow(() -> new ResourceNotFoundException("Internship not found"));
+
+        if(!internship.getCompanyId().equals(companyId)) {
+            throw new ResourceNotFoundException("Internship not found");
+        }
+
+        return new InternshipResponse(
+                internship.getId(),
+                internship.getCompanyId(),
+                internship.getTitle(),
+                internship.getDomain(),
+                internship.getStartDate(),
+                internship.getEndDate(),
+                internship.getDescription(),
+                internship.getStatus(),
+                internship.getCreatedAt()
         );
     }
 }

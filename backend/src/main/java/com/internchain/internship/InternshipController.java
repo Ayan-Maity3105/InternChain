@@ -9,10 +9,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/internship")
@@ -25,6 +24,7 @@ public class InternshipController {
         this.companyRepository = companyRepository;
     }
 
+    // create internship
     @PostMapping("/create")
     public ResponseEntity<InternshipResponse> createInternship(@Valid @RequestBody InternshipCreateRequest internshipCreateRequest, Authentication authentication) {
         Company company = companyRepository.findByEmail(authentication.getName())
@@ -34,5 +34,27 @@ public class InternshipController {
         InternshipResponse response = internshipService.createInternship(internshipCreateRequest, companyId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // fetch all internships for currently logged in company
+    @GetMapping()
+    public ResponseEntity<List<InternshipResponse>> getAllInternships(Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        List<InternshipResponse> response = internshipService.getAllInternship(company.getId());
+
+        return ResponseEntity.ok(response);
+    }
+
+    // get particular internship detail
+    @GetMapping("/{internshipId}")
+    public ResponseEntity<InternshipResponse> getInternship(@PathVariable Long internshipId, Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        InternshipResponse response = internshipService.getInternship(internshipId, company.getId());
+
+        return ResponseEntity.ok(response);
     }
 }
