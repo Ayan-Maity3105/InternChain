@@ -5,6 +5,7 @@ import com.internchain.company.CompanyRepository;
 import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.internship.dto.InternshipCreateRequest;
 import com.internchain.internship.dto.InternshipResponse;
+import com.internchain.internship.dto.InternshipStatusUpdateRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -55,6 +56,16 @@ public class InternshipController {
 
         InternshipResponse response = internshipService.getInternship(internshipId, company.getId());
 
+        return ResponseEntity.ok(response);
+    }
+
+    // update internship status
+    @PatchMapping("/{internshipId}/status")
+    public ResponseEntity<InternshipResponse> updateStatus(@PathVariable Long internshipId, @Valid @RequestBody InternshipStatusUpdateRequest internshipStatusUpdateRequest, Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        InternshipResponse response = internshipService.updateStatus(internshipId, company.getId(), internshipStatusUpdateRequest);
         return ResponseEntity.ok(response);
     }
 }

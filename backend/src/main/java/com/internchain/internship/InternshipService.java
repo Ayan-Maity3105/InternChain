@@ -3,6 +3,7 @@ package com.internchain.internship;
 import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.internship.dto.InternshipCreateRequest;
 import com.internchain.internship.dto.InternshipResponse;
+import com.internchain.internship.dto.InternshipStatusUpdateRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -79,6 +80,39 @@ public class InternshipService {
                 internship.getDescription(),
                 internship.getStatus(),
                 internship.getCreatedAt()
+        );
+    }
+
+    public InternshipResponse updateStatus(Long internshipId, Long companyId, InternshipStatusUpdateRequest request) {
+        Internship internship = internshipRepository.findById(internshipId)
+                .orElseThrow(() -> new ResourceNotFoundException("Internship not found"));
+
+        if(!internship.getCompanyId().equals(companyId)) {
+            throw new ResourceNotFoundException("Internship not found");
+        }
+
+        InternshipStatus currentStatus = internship.getStatus();
+        InternshipStatus newStatus = request.getStatus();
+
+        boolean validTransition = switch (currentStatus) {
+            case OPEN -> newStatus == InternshipStatus.ACTIVE;
+            case ACTIVE -> newStatus == InternshipStatus.COMPLETED;
+            case COMPLETED -> false; // terminal state, no further transitions
+        };
+
+        if (!validTransition) {
+            throw new IllegalArgumentException(
+                    "Invalid status transition from " + currentStatus + " to " + newStatus
+            );
+        }
+
+        internship.setStatus(newStatus);
+        Internship saved = internshipRepository.save(internship);
+
+        return new InternshipResponse(
+                saved.getId(), saved.getCompanyId(), saved.getTitle(), saved.getDomain(),
+                saved.getStartDate(), saved.getEndDate(), saved.getDescription(),
+                saved.getStatus(), saved.getCreatedAt()
         );
     }
 }
