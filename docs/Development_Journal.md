@@ -257,3 +257,29 @@ create intern → OTP login → set password → login with new password), plus 
   404, replaced RuntimeException with it across Company, Intern, and Auth modules
 - Commits: `fix: return proper 404 for not-found cases instead of 403 via dedicated
   ResourceNotFoundException`
+
+### August 14, 2026
+
+- Built: InternshipCreateRequest, InternshipResponse and InternshipUpdateRequest DTOs. Also added create internship endpoint POST /api/internship/create.
+- Commits: `feat: add InternshipCreateRequest, InternshipResponse and InternshipUpdateRequest DTOs for handling data`, `feat: add create internship endpoint`
+
+### August 15, 2026
+
+- Built: Add GET /api/internship/{internshipId} for fetching a particular internship and GET /api/internship for listing all the internship under a particular logged in company.
+- Commits: `feat: add Internship get and list-all endpoints`
+
+### August 16, 2026
+
+- Built: InternshipStatusUpdateRequest DTO, updateStatus service method with
+  OPEN→ACTIVE→COMPLETED transition validation, PATCH /api/internship/{id}/status endpoint
+- Discussed and decided: status updates kept as a separate, narrow endpoint rather than
+  a general-purpose field editor — title/domain/dates are excluded from editing since
+  they get snapshotted onto Certificates later, and editing them post-enrollment could
+  create inconsistencies between live data and already-issued certificates
+- Fixed: invalid enum values in request bodies (e.g. "CANCELLED") were surfacing as
+  403 Forbidden instead of 400 — added HttpMessageNotReadableException handler, plus a
+  generic Exception.class catch-all as a safety net for future unhandled cases
+- Noted as blocked-on-Enrollment (Sprint 5): GET /api/internship/{id}/enrollments,
+  and richer InternResponse showing current internship/domain/status
+- Commits: `feat: add internship status update endpoint with transition validation`,
+  `fix: add handlers for malformed request bodies and generic uncaught exceptions`
