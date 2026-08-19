@@ -6,11 +6,14 @@ import com.internchain.enrollment.dto.EnrollmentCreateRequest;
 import com.internchain.enrollment.dto.EnrollmentResponse;
 import com.internchain.enrollment.dto.EnrollmentStatusUpdateRequest;
 import com.internchain.exception.ResourceNotFoundException;
+import com.internchain.intern.Intern;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/enrollment")
@@ -48,5 +51,22 @@ public class EnrollmentController {
         EnrollmentResponse response = enrollmentService.updateStatus(enrollmentId, company.getId(), enrollmentStatusUpdateRequest);
 
         return ResponseEntity.ok(response);
+    }
+
+    // company or intern role: get enrollment detail, ownership checked inside service based on role
+    @GetMapping("/{enrollmentId}")
+    public ResponseEntity<EnrollmentResponse> getEnrollment(
+            @PathVariable Long enrollmentId,
+            Authentication authentication) {
+        EnrollmentResponse response = enrollmentService.getEnrollment(enrollmentId, authentication);
+        return ResponseEntity.ok(response);
+    }
+
+    // intern only: get all enrollment listed
+    @GetMapping("/me")
+    public ResponseEntity<List<EnrollmentResponse>> getMyEnrollment(Authentication authentication) {
+        List<EnrollmentResponse> responses = enrollmentService.getMyEnrollment(authentication);
+
+        return ResponseEntity.ok(responses);
     }
 }
