@@ -2,6 +2,8 @@ package com.internchain.internship;
 
 import com.internchain.company.Company;
 import com.internchain.company.CompanyRepository;
+import com.internchain.enrollment.EnrollmentService;
+import com.internchain.enrollment.dto.EnrollmentResponse;
 import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.internship.dto.InternshipCreateRequest;
 import com.internchain.internship.dto.InternshipResponse;
@@ -19,10 +21,12 @@ import java.util.List;
 public class InternshipController {
     private final InternshipService internshipService;
     private final CompanyRepository companyRepository;
+    private final EnrollmentService enrollmentService;
 
-    public InternshipController(InternshipService internshipService, CompanyRepository companyRepository) {
+    public InternshipController(InternshipService internshipService, CompanyRepository companyRepository, EnrollmentService enrollmentService) {
         this.internshipService = internshipService;
         this.companyRepository = companyRepository;
+        this.enrollmentService = enrollmentService;
     }
 
     // create internship
@@ -66,6 +70,17 @@ public class InternshipController {
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
 
         InternshipResponse response = internshipService.updateStatus(internshipId, company.getId(), internshipStatusUpdateRequest);
+        return ResponseEntity.ok(response);
+    }
+
+    // company-role: view enrollments under specific internship
+    @GetMapping("/{internshipId}/enrollments")
+    public ResponseEntity<List<EnrollmentResponse>> getAllEnrollment(@PathVariable Long internshipId, Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        List<EnrollmentResponse> response = enrollmentService.getAllEnrollment(internshipId, company.getId());
+
         return ResponseEntity.ok(response);
     }
 }

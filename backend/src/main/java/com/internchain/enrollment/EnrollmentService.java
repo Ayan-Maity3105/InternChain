@@ -157,4 +157,24 @@ public class EnrollmentService {
                 ))
                 .toList();
     }
+
+    public List<EnrollmentResponse> getAllEnrollment(Long internshipId, Long companyId) {
+        Internship internship = internshipRepository.findById(internshipId)
+                .orElseThrow(() -> new ResourceNotFoundException("Internship not found"));
+
+        if(!internship.getCompanyId().equals(companyId)) {
+            throw new ResourceNotFoundException("Internship not found");
+        }
+
+        List<InternshipEnrollment> internshipEnrollments = internshipEnrollmentRepository.findByInternshipId(internshipId);
+
+        return internshipEnrollments.stream()
+                .map(enrollment -> new EnrollmentResponse(
+                        enrollment.getId(),
+                        enrollment.getInternId(),
+                        enrollment.getInternshipId(),
+                        enrollment.getStatus(),
+                        enrollment.getEnrolledAt()
+                )).toList();
+    }
 }
