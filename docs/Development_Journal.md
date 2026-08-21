@@ -283,3 +283,28 @@ create intern → OTP login → set password → login with new password), plus 
   and richer InternResponse showing current internship/domain/status
 - Commits: `feat: add internship status update endpoint with transition validation`,
   `fix: add handlers for malformed request bodies and generic uncaught exceptions`
+
+## Sprint 5: Internship Enrollment Module
+
+### August 16, 2026
+
+- Built: InternshipEnrollment Entity, InternshipEnrollmentRepository, EnrollmentStatus Enum for maintaining enrollment lifecycle sets to ONGOING default via @PrePersist, DTOs (EnrollmentCreateRequest and EnrollmentResponse), EnrollmentController for mapping request and EnrollmentService for carrying out business logic. Also created endpoint for adding new enrollment to an existing internship.
+- Commits: `feat: add InternshipEnrollment Entity and InternshipEnrollmentRepository`, `feat: add EnrollmentStatus Enum`, `feat: add EnrollmentCreateRequest and EnrollmentResponse DTOs for handling enrollment request and response data`, `feat: add EnrollmentController, EnrollmentService and create enrollment endpoint`
+
+### August 17, 2026
+
+- Built: added endpoint for updating the status of an existing enrollment. 
+- Decision made: Status can only be changed from ONGOING to COMPLETED or TERMINATED. It cannot be marked as CERTIFICATE_ISSUED as it will be marked later in Certificate module when the certificate is actually generated. 
+- Commits: `feat: add update enrollment status endpoint`
+
+### August 19, 2026
+
+- Built: Add GET /api/enrollment/{id} and GET /api/enrollment/me.
+- About: These are fundamental endpoints. The enrollment details view (GET /api/enrollment/{id}) is a dual-role based endpoint while the other endpoint lists all the currently active enrollment of an Intern.
+- Commits: `feat: add enrollment detail view (dual-role) and intern enrollment listing endpoints`
+
+### August 20, 2026
+
+- Built: Add GET /api/internship/{internshipId}/enrollments endpoint
+- Purpose: This endpoint allows a company to view all the anrollments under a particular internship.
+- Commits: `feat: add endpoint to list enrollments under a specific internship`
