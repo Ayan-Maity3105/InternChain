@@ -284,6 +284,85 @@ create intern → OTP login → set password → login with new password), plus 
 - Commits: `feat: add internship status update endpoint with transition validation`,
   `fix: add handlers for malformed request bodies and generic uncaught exceptions`
 
+### Sprint 4 Retrospective — Internship Module
+
+**Key decisions made**
+- `companyId` on `Internship` kept as a plain `Long` FK, consistent with `Intern` —
+  avoids JPA relationship/lazy-loading complexity, matches the ER doc's explicit
+  plain-FK design throughout.
+- Status updates (`OPEN → ACTIVE → COMPLETED`) built as a separate, narrow endpoint
+  (`PATCH /api/internship/{id}/status`) rather than folded into a general-purpose
+  field editor. Title, domain, and dates were deliberately excluded from any edit
+  endpoint — these fields get snapshotted onto Certificates later (per the ER doc's
+  snapshot design), and allowing them to change after interns have already enrolled
+  could create inconsistencies between live internship data and already-issued
+  certificates, or mislead interns already committed to the program.
+- Cross-field date validation (`endDate` must be after `startDate`) implemented in
+  the service layer rather than as a DTO-level annotation, since Bean Validation
+  doesn't have a clean built-in way to validate one field against another.
+- `companyId` was initially (incorrectly) included as a client-supplied field in
+  `InternshipCreateRequest` — caught and removed, since it should only ever be
+  resolved from the JWT, never trusted from request input.
+
+**Concepts learned**
+- `LocalDate` vs `LocalDateTime` — first entity using `LocalDate` for fields that only
+  need a calendar date (`startDate`/`endDate`), no time-of-day component.
+- `@NotNull` vs `@NotBlank` — `@NotBlank` only applies to `String`/`CharSequence`
+  types; `LocalDate` and other non-string fields need `@NotNull` instead.
+- `switch` expressions for state-machine validation — used to enforce legal status
+  transitions (`OPEN→ACTIVE`, `ACTIVE→COMPLETED`), with unreachable/terminal states
+  explicitly returning `false`.
+- `HttpMessageNotReadableException` — thrown when Jackson fails to deserialize a
+  request body (e.g. an invalid enum value like `"CANCELLED"`); occurs before
+  `@Valid` even runs, since the object can't be constructed at all.
+- Uncaught exceptions escaping through Spring Security's filter chain get converted
+  to a misleading `403 Forbidden` by `ExceptionTranslationFilter`, regardless of
+  their actual nature — applies to any unhandled exception type, not just
+  authentication/authorization failures.
+- Generic `Exception.class` catch-all handlers as a safety net for unanticipated
+  error cases, layered alongside more specific handlers (Spring resolves to the most
+  specific match automatically).
+- Backend error messages are just data to the frontend — the frontend independently
+  decides whether to display them as-is, remap them, or suppress them entirely
+  (particularly relevant for generic/security-sensitive messages).
+
+**Problems hit + how they were solved**
+- **Problem:** `InternshipCreateRequest` included a client-supplied `companyId` field
+  with `@NotBlank` (invalid on a `Long` type regardless).
+  **Fix:** removed the field entirely — `companyId` is resolved from the JWT in the
+  controller and passed into the service, never trusted from request input.
+- **Problem:** the status-update controller method used `@PostMapping` instead of
+  `@PatchMapping`, semantically incorrect for an update operation.
+  **Fix:** corrected to `@PatchMapping`, matching the original API planning doc.
+- **Problem:** invalid enum values in a request body (e.g. `"CANCELLED"` for
+  `InternshipStatus`) surfaced as `403 Forbidden` instead of a proper `400`.
+  **Fix:** added a `HttpMessageNotReadableException` handler mapping to `400`, plus a
+  generic `Exception.class` catch-all mapping to `500` as a broader safety net —
+  discovered this was the same root cause (uncaught exceptions passing through
+  Spring Security's filter chain) as an earlier bug from the Auth/Intern module.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/internship/create | Company JWT | Create a new internship program |
+| GET | /api/internship | Company JWT | List all internships for the logged-in company |
+| GET | /api/internship/{id} | Company JWT | Get one internship's detail, with ownership check |
+| PATCH | /api/internship/{id}/status | Company JWT | Update status with transition validation |
+| GET | /api/internship/{id}/enrollments | Company JWT | List all enrollments under a specific internship program (added later, once the Enrollment module existed) |
+
+**Note:** `GET /api/internship/{id}/enrollments` was deferred during Sprint 4 itself,
+since it depends on `InternshipEnrollment` (built in Sprint 5). Built afterward, once
+Enrollment existed — logic lives in `EnrollmentService`, exposed through
+`InternshipController` since the URL is scoped under `/api/internship/`.
+
+**Postman collection updated:** Yes — create (success, invalid dates, missing field),
+list, get-one (including cross-company ownership test), status update (valid
+transitions, invalid/backward transitions, missing status, invalid enum value,
+cross-company ownership test)
+
+**Status:** ✅ Sprint 4 Complete
+
 ## Sprint 5: Internship Enrollment Module
 
 ### August 16, 2026
