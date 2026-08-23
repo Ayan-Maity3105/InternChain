@@ -233,3 +233,157 @@ create intern → OTP login → set password → login with new password), plus 
 (wrong password, duplicate intern email, missing auth header on protected endpoint)
 
 **Status:** ✅ Sprint 3 Complete
+
+## Sprint 4: Internship Module
+
+### August 10, 2026
+
+- Built: Internship Entity, InternshipStatus Enum and InternshipRepository
+- Commits: `feat: add Internship entity and InternshipStatus enum`, `feat: add InternshipRepository`
+
+### August 12, 2026 - Gap filling for Company and Intern modules (before continuing Internship)
+
+- Identified missing API endpoints across Company and Intern Module.
+- Built: CompanyUpdateRequest DTO for handling company profile updates. GET/PATCH /api/company/me, GET /api/intern/me, GET /api/intern,
+  GET /api/intern/{id} with ownership check
+- Commits: `eat: add CompanyUpdateRequest DTO for handling profile updates`, `feat: add company profile get and update endpoints`, `feat: add intern profile view and company intern listing endpoints`, `feat: add intern profile view at company level`
+
+### August 13, 2026
+
+- Fixed: uncaught RuntimeException from .orElseThrow() calls was propagating through
+  Spring Security's filter chain and being converted to 403 Forbidden instead of a
+  proper error response, since GlobalExceptionHandler had no catch-all handler for it
+- Added ResourceNotFoundException (dedicated exception type) + handler mapping it to
+  404, replaced RuntimeException with it across Company, Intern, and Auth modules
+- Commits: `fix: return proper 404 for not-found cases instead of 403 via dedicated
+  ResourceNotFoundException`
+
+### August 14, 2026
+
+- Built: InternshipCreateRequest, InternshipResponse and InternshipUpdateRequest DTOs. Also added create internship endpoint POST /api/internship/create.
+- Commits: `feat: add InternshipCreateRequest, InternshipResponse and InternshipUpdateRequest DTOs for handling data`, `feat: add create internship endpoint`
+
+### August 15, 2026
+
+- Built: Add GET /api/internship/{internshipId} for fetching a particular internship and GET /api/internship for listing all the internship under a particular logged in company.
+- Commits: `feat: add Internship get and list-all endpoints`
+
+### August 16, 2026
+
+- Built: InternshipStatusUpdateRequest DTO, updateStatus service method with
+  OPEN→ACTIVE→COMPLETED transition validation, PATCH /api/internship/{id}/status endpoint
+- Discussed and decided: status updates kept as a separate, narrow endpoint rather than
+  a general-purpose field editor — title/domain/dates are excluded from editing since
+  they get snapshotted onto Certificates later, and editing them post-enrollment could
+  create inconsistencies between live data and already-issued certificates
+- Fixed: invalid enum values in request bodies (e.g. "CANCELLED") were surfacing as
+  403 Forbidden instead of 400 — added HttpMessageNotReadableException handler, plus a
+  generic Exception.class catch-all as a safety net for future unhandled cases
+- Noted as blocked-on-Enrollment (Sprint 5): GET /api/internship/{id}/enrollments,
+  and richer InternResponse showing current internship/domain/status
+- Commits: `feat: add internship status update endpoint with transition validation`,
+  `fix: add handlers for malformed request bodies and generic uncaught exceptions`
+
+### Sprint 4 Retrospective — Internship Module
+
+**Key decisions made**
+- `companyId` on `Internship` kept as a plain `Long` FK, consistent with `Intern` —
+  avoids JPA relationship/lazy-loading complexity, matches the ER doc's explicit
+  plain-FK design throughout.
+- Status updates (`OPEN → ACTIVE → COMPLETED`) built as a separate, narrow endpoint
+  (`PATCH /api/internship/{id}/status`) rather than folded into a general-purpose
+  field editor. Title, domain, and dates were deliberately excluded from any edit
+  endpoint — these fields get snapshotted onto Certificates later (per the ER doc's
+  snapshot design), and allowing them to change after interns have already enrolled
+  could create inconsistencies between live internship data and already-issued
+  certificates, or mislead interns already committed to the program.
+- Cross-field date validation (`endDate` must be after `startDate`) implemented in
+  the service layer rather than as a DTO-level annotation, since Bean Validation
+  doesn't have a clean built-in way to validate one field against another.
+- `companyId` was initially (incorrectly) included as a client-supplied field in
+  `InternshipCreateRequest` — caught and removed, since it should only ever be
+  resolved from the JWT, never trusted from request input.
+
+**Concepts learned**
+- `LocalDate` vs `LocalDateTime` — first entity using `LocalDate` for fields that only
+  need a calendar date (`startDate`/`endDate`), no time-of-day component.
+- `@NotNull` vs `@NotBlank` — `@NotBlank` only applies to `String`/`CharSequence`
+  types; `LocalDate` and other non-string fields need `@NotNull` instead.
+- `switch` expressions for state-machine validation — used to enforce legal status
+  transitions (`OPEN→ACTIVE`, `ACTIVE→COMPLETED`), with unreachable/terminal states
+  explicitly returning `false`.
+- `HttpMessageNotReadableException` — thrown when Jackson fails to deserialize a
+  request body (e.g. an invalid enum value like `"CANCELLED"`); occurs before
+  `@Valid` even runs, since the object can't be constructed at all.
+- Uncaught exceptions escaping through Spring Security's filter chain get converted
+  to a misleading `403 Forbidden` by `ExceptionTranslationFilter`, regardless of
+  their actual nature — applies to any unhandled exception type, not just
+  authentication/authorization failures.
+- Generic `Exception.class` catch-all handlers as a safety net for unanticipated
+  error cases, layered alongside more specific handlers (Spring resolves to the most
+  specific match automatically).
+- Backend error messages are just data to the frontend — the frontend independently
+  decides whether to display them as-is, remap them, or suppress them entirely
+  (particularly relevant for generic/security-sensitive messages).
+
+**Problems hit + how they were solved**
+- **Problem:** `InternshipCreateRequest` included a client-supplied `companyId` field
+  with `@NotBlank` (invalid on a `Long` type regardless).
+  **Fix:** removed the field entirely — `companyId` is resolved from the JWT in the
+  controller and passed into the service, never trusted from request input.
+- **Problem:** the status-update controller method used `@PostMapping` instead of
+  `@PatchMapping`, semantically incorrect for an update operation.
+  **Fix:** corrected to `@PatchMapping`, matching the original API planning doc.
+- **Problem:** invalid enum values in a request body (e.g. `"CANCELLED"` for
+  `InternshipStatus`) surfaced as `403 Forbidden` instead of a proper `400`.
+  **Fix:** added a `HttpMessageNotReadableException` handler mapping to `400`, plus a
+  generic `Exception.class` catch-all mapping to `500` as a broader safety net —
+  discovered this was the same root cause (uncaught exceptions passing through
+  Spring Security's filter chain) as an earlier bug from the Auth/Intern module.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/internship/create | Company JWT | Create a new internship program |
+| GET | /api/internship | Company JWT | List all internships for the logged-in company |
+| GET | /api/internship/{id} | Company JWT | Get one internship's detail, with ownership check |
+| PATCH | /api/internship/{id}/status | Company JWT | Update status with transition validation |
+| GET | /api/internship/{id}/enrollments | Company JWT | List all enrollments under a specific internship program (added later, once the Enrollment module existed) |
+
+**Note:** `GET /api/internship/{id}/enrollments` was deferred during Sprint 4 itself,
+since it depends on `InternshipEnrollment` (built in Sprint 5). Built afterward, once
+Enrollment existed — logic lives in `EnrollmentService`, exposed through
+`InternshipController` since the URL is scoped under `/api/internship/`.
+
+**Postman collection updated:** Yes — create (success, invalid dates, missing field),
+list, get-one (including cross-company ownership test), status update (valid
+transitions, invalid/backward transitions, missing status, invalid enum value,
+cross-company ownership test)
+
+**Status:** ✅ Sprint 4 Complete
+
+## Sprint 5: Internship Enrollment Module
+
+### August 16, 2026
+
+- Built: InternshipEnrollment Entity, InternshipEnrollmentRepository, EnrollmentStatus Enum for maintaining enrollment lifecycle sets to ONGOING default via @PrePersist, DTOs (EnrollmentCreateRequest and EnrollmentResponse), EnrollmentController for mapping request and EnrollmentService for carrying out business logic. Also created endpoint for adding new enrollment to an existing internship.
+- Commits: `feat: add InternshipEnrollment Entity and InternshipEnrollmentRepository`, `feat: add EnrollmentStatus Enum`, `feat: add EnrollmentCreateRequest and EnrollmentResponse DTOs for handling enrollment request and response data`, `feat: add EnrollmentController, EnrollmentService and create enrollment endpoint`
+
+### August 17, 2026
+
+- Built: added endpoint for updating the status of an existing enrollment. 
+- Decision made: Status can only be changed from ONGOING to COMPLETED or TERMINATED. It cannot be marked as CERTIFICATE_ISSUED as it will be marked later in Certificate module when the certificate is actually generated. 
+- Commits: `feat: add update enrollment status endpoint`
+
+### August 19, 2026
+
+- Built: Add GET /api/enrollment/{id} and GET /api/enrollment/me.
+- About: These are fundamental endpoints. The enrollment details view (GET /api/enrollment/{id}) is a dual-role based endpoint while the other endpoint lists all the currently active enrollment of an Intern.
+- Commits: `feat: add enrollment detail view (dual-role) and intern enrollment listing endpoints`
+
+### August 20, 2026
+
+- Built: Add GET /api/internship/{internshipId}/enrollments endpoint
+- Purpose: This endpoint allows a company to view all the anrollments under a particular internship.
+- Commits: `feat: add endpoint to list enrollments under a specific internship`
