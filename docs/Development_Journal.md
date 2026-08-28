@@ -474,3 +474,9 @@ cross-company ownership test)
   `feat: add task review endpoint for company to mark tasks completed`,
   `feat: add task detail view with dual-role ownership check`,
   `feat: add endpoint for getting task summary linked to an enrollment`
+- Tested: full Task module in Postman — creation (including ONGOING-enrollment
+  gate and cross-company rejection), intern-driven transitions (valid + invalid +
+  cross-intern rejection), company-driven review (valid + premature-review
+  rejection + rating range validation + cross-company rejection), listing
+  (company-wide and intern-own), dual-role detail view, and summary counts — all
+  passing
