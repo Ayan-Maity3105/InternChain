@@ -9,9 +9,11 @@ import com.internchain.internship.Internship;
 import com.internchain.internship.InternshipRepository;
 import com.internchain.task.dto.TaskCreateRequest;
 import com.internchain.task.dto.TaskResponse;
+import com.internchain.task.dto.TaskReviewRequest;
 import com.internchain.task.dto.TaskStatusUpdateRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -159,6 +161,44 @@ public class TaskService {
                 saved.getAssignedAt(),
                 saved.getCompletedAt()
         );
+    }
 
+    public TaskResponse reviewTask(Long taskId, Long companyId, TaskReviewRequest request) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+
+        InternshipEnrollment enrollment = internshipEnrollmentRepository.findById(task.getEnrollmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Internship Enrollment not found"));
+
+        Internship internship = internshipRepository.findById(enrollment.getInternshipId())
+                .orElseThrow(() -> new ResourceNotFoundException("Internship not found"));
+
+        if(!internship.getCompanyId().equals(companyId)) {
+            throw new ResourceNotFoundException("Internship not found");
+        }
+
+        if(task.getStatus() != TaskStatus.SUBMITTED) {
+            throw new InvalidStateException("Cannot complete a task that is not SUBMITTED yet.");
+        }
+
+        task.setStatus(TaskStatus.COMPLETED);
+        task.setRating(request.getRating());
+        task.setReviewNote(request.getReviewNote());
+        task.setCompletedAt(LocalDateTime.now());
+
+        Task saved = taskRepository.save(task);
+
+        return new TaskResponse(
+                saved.getId(),
+                saved.getEnrollmentId(),
+                saved.getTitle(),
+                saved.getDescription(),
+                saved.getDueDate(),
+                saved.getStatus(),
+                saved.getRating(),
+                saved.getReviewNote(),
+                saved.getAssignedAt(),
+                saved.getCompletedAt()
+        );
     }
 }

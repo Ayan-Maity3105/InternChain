@@ -7,6 +7,7 @@ import com.internchain.intern.Intern;
 import com.internchain.intern.InternRepository;
 import com.internchain.task.dto.TaskCreateRequest;
 import com.internchain.task.dto.TaskResponse;
+import com.internchain.task.dto.TaskReviewRequest;
 import com.internchain.task.dto.TaskStatusUpdateRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -69,6 +70,17 @@ public class TaskController {
                 .orElseThrow(() -> new ResourceNotFoundException("Intern not found"));
 
         TaskResponse response = taskService.updateTask(taskId, intern.getId(), taskStatusUpdateRequest);
+
+        return ResponseEntity.ok(response);
+    }
+
+    // company role: review task
+    @PatchMapping("/{taskId}/review")
+    public ResponseEntity<TaskResponse> reviewTask(@PathVariable Long taskId, @Valid @RequestBody TaskReviewRequest taskReviewRequest, Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        TaskResponse response = taskService.reviewTask(taskId, company.getId(), taskReviewRequest);
 
         return ResponseEntity.ok(response);
     }
