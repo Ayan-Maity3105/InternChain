@@ -448,3 +448,29 @@ cross-company ownership test)
 **Postman collection updated:** Yes — 13+ test cases covering creation, transitions, and dual-role access, plus the two supplementary listing endpoints
 
 **Status:** ✅ Sprint 5 Complete
+
+## Sprint 6: Task Module
+
+### August 23, 2026
+
+- Built: Task Entity, TaskRepository, TaskStatus Enum for task state lifecycle from PENDING → IN_PROGRESS → SUBMITTED → COMPLETED, Task related DTOs, TaskController and TaskService. 
+- Commits: `feat: add Task Entity, TaskRepository and TaskStatus Enum`, `feat: add Task module related DTOs for handling data`, `feat: add TaskController and TaskService`
+
+### August 24, 2026
+
+- Built: Created the endpoint where a company can create a task under an enrollment of their internship. Added InvalidStateException to handle the invalid status transition.
+- Commits: `feat: add create new task endpoint and InvalidStateException custom handler`
+
+### August 28, 2026
+
+- Built: Task listing endpoints for both company and intern roles (GET /api/task,
+  GET /api/task/me), intern-side status update endpoint for the two valid transitions
+  (PENDING→IN_PROGRESS, IN_PROGRESS→SUBMITTED), company-side review endpoint to mark
+  a SUBMITTED task as COMPLETED with optional rating and review note, task detail
+  view with dual-role ownership check (GET /api/task/{id}), and task summary endpoint
+  giving total/pending/in-progress/submitted/completed counts for a given enrollment
+- Commits: `feat: add task listing endpoints for company and intern roles`,
+  `feat: add task update endpoint for intern role for two valid transitions`,
+  `feat: add task review endpoint for company to mark tasks completed`,
+  `feat: add task detail view with dual-role ownership check`,
+  `feat: add endpoint for getting task summary linked to an enrollment`
