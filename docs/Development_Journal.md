@@ -387,3 +387,64 @@ cross-company ownership test)
 - Built: Add GET /api/internship/{internshipId}/enrollments endpoint
 - Purpose: This endpoint allows a company to view all the anrollments under a particular internship.
 - Commits: `feat: add endpoint to list enrollments under a specific internship`
+
+### Sprint 5 Retrospective — InternshipEnrollment Module
+
+**Key decisions made**
+- `InternshipEnrollment` built as the designed anchor entity — no `companyId` field
+  of its own; ownership is always resolved indirectly, through the linked `Internship`
+  (for Company-side checks) or directly via `internId` (for Intern-side checks).
+- Enrollment creation (`POST /api/enrollment`) requires **both** the Intern and the
+  Internship to belong to the calling Company — two independent ownership checks —
+  preventing a Company from enrolling another company's intern, or enrolling into
+  another company's internship program.
+- Status transitions restricted to `ONGOING → COMPLETED` and `ONGOING → TERMINATED`
+  only. `CERTIFICATE_ISSUED` is explicitly excluded from manual transitions via this
+  endpoint — it will only ever be set automatically by the Certificate module once a
+  certificate is actually issued (Sprint 8), preventing a Company from falsely
+  marking an enrollment as certified without a real certificate existing.
+- `GET /api/enrollment/{id}` built as a single dual-role endpoint (Company or Intern)
+  rather than two separate endpoints, with ownership logic branching internally based
+  on the caller's role — resolved via `Authentication.getAuthorities()`.
+- `GET /api/enrollment/me` reuses the existing `GET /api/enrollment/{id}` detail
+  endpoint by design — the intern's dashboard lists ongoing enrollments and the
+  frontend calls the detail endpoint per selection, rather than defining an arbitrary
+  "what counts as THE current enrollment" rule.
+- `GET /api/internship/{id}/enrollments` and `GET /api/intern/{id}/enrollments` (the
+  latter added slightly later, once a real frontend data-fetching gap was identified)
+  both built once this module existed — logic in `EnrollmentService`, exposed via
+  the respective owning controllers based on URL namespace.
+
+**Concepts learned**
+- Indirect ownership checks — verifying a resource's ownership through a *related*
+  entity's `companyId`, rather than a direct field on the resource itself.
+- Role resolution from `Authentication.getAuthorities()` using `.anyMatch(...)`.
+- `.filter()` on a stream, used ahead of `.map()`, to narrow a list before transforming it.
+- Passing the full `Authentication` object into a service method when the service
+  itself needs to branch logic based on role.
+- Cross-module service dependencies — `EnrollmentService` depends on `InternRepository`,
+  `InternshipRepository`, and `CompanyRepository`.
+
+**Problems hit + how they were solved**
+- **Problem:** `updateStatus` validated the transition but never called
+  `.setStatus(newStatus)` before saving — status silently never changed.
+  **Fix:** added the missing call before `.save()`.
+- **Problem:** `GET /api/internship/{id}/enrollments` was initially written calling
+  the wrong service (`InternService` instead of `EnrollmentService`).
+  **Fix:** moved the method to `EnrollmentService`, kept the controller in
+  `InternshipController` per URL namespace.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/enrollment | Company JWT | Enroll an intern into an internship, dual ownership validation |
+| PATCH | /api/enrollment/{id}/status | Company JWT | Update enrollment status with transition validation |
+| GET | /api/enrollment/{id} | Company or Intern JWT | Get enrollment detail, ownership checked per role |
+| GET | /api/enrollment/me | Intern JWT | List the intern's own ongoing enrollments |
+| GET | /api/internship/{id}/enrollments | Company JWT | List all enrollments under a specific internship |
+| GET | /api/intern/{id}/enrollments | Company JWT | List all enrollments for a specific intern |
+
+**Postman collection updated:** Yes — 13+ test cases covering creation, transitions, and dual-role access, plus the two supplementary listing endpoints
+
+**Status:** ✅ Sprint 5 Complete
