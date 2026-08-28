@@ -7,6 +7,7 @@ import com.internchain.intern.Intern;
 import com.internchain.intern.InternRepository;
 import com.internchain.task.dto.TaskCreateRequest;
 import com.internchain.task.dto.TaskResponse;
+import com.internchain.task.dto.TaskStatusUpdateRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -59,5 +60,16 @@ public class TaskController {
         List<TaskResponse> responses = taskService.getTasksForIntern(intern.getId());
 
         return ResponseEntity.ok(responses);
+    }
+
+    // intern only: update task status (2 valid state only)
+    @PatchMapping("/{taskId}/status")
+    public ResponseEntity<TaskResponse> updateTask(@PathVariable Long taskId, @Valid @RequestBody TaskStatusUpdateRequest taskStatusUpdateRequest, Authentication authentication) {
+        Intern intern = internRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Intern not found"));
+
+        TaskResponse response = taskService.updateTask(taskId, intern.getId(), taskStatusUpdateRequest);
+
+        return ResponseEntity.ok(response);
     }
 }

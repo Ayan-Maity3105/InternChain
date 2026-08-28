@@ -9,6 +9,7 @@ import com.internchain.internship.Internship;
 import com.internchain.internship.InternshipRepository;
 import com.internchain.task.dto.TaskCreateRequest;
 import com.internchain.task.dto.TaskResponse;
+import com.internchain.task.dto.TaskStatusUpdateRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -114,5 +115,50 @@ public class TaskService {
                         task.getAssignedAt(),
                         task.getCompletedAt()
                 )).toList();
+    }
+
+    public TaskResponse updateTask(Long taskId, Long internId, TaskStatusUpdateRequest request) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
+
+        InternshipEnrollment enrollment = internshipEnrollmentRepository.findById(task.getEnrollmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Internship Enrollment not found"));
+
+        if(!enrollment.getInternId().equals(internId)) {
+            throw new ResourceNotFoundException("Internship Enrollment not found");
+        }
+
+        TaskStatus currentStatus = task.getStatus();
+        TaskStatus newStatus = request.getStatus();
+
+        boolean validTransition = switch(currentStatus) {
+            case PENDING -> newStatus == TaskStatus.IN_PROGRESS;
+            case IN_PROGRESS -> newStatus == TaskStatus.SUBMITTED;
+            case SUBMITTED -> false;
+            case COMPLETED -> false;
+        };
+
+        if(!validTransition) {
+            throw new IllegalArgumentException(
+                    "Invalid status transition from " + currentStatus + " to " + newStatus
+            );
+        }
+
+        task.setStatus(newStatus);
+        Task saved = taskRepository.save(task);
+
+        return new TaskResponse(
+                saved.getId(),
+                saved.getEnrollmentId(),
+                saved.getTitle(),
+                saved.getDescription(),
+                saved.getDueDate(),
+                saved.getStatus(),
+                saved.getRating(),
+                saved.getReviewNote(),
+                saved.getAssignedAt(),
+                saved.getCompletedAt()
+        );
+
     }
 }
