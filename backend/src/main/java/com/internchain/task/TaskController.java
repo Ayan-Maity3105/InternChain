@@ -84,4 +84,11 @@ public class TaskController {
 
         return ResponseEntity.ok(response);
     }
+
+    // dual role: get particular task
+    @GetMapping("/{taskId}")
+    public ResponseEntity<TaskResponse> getTask(@PathVariable Long taskId, Authentication authentication) {
+        TaskResponse response = taskService.getTask(taskId, authentication);
+        return ResponseEntity.ok(response);
+    }
 }
