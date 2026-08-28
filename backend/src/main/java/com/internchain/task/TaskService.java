@@ -11,6 +11,8 @@ import com.internchain.task.dto.TaskCreateRequest;
 import com.internchain.task.dto.TaskResponse;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class TaskService {
     private final TaskRepository taskRepository;
@@ -58,5 +60,59 @@ public class TaskService {
                 saved.getAssignedAt(),
                 saved.getCompletedAt()
         );
+    }
+
+    public List<TaskResponse> getTasksForCompany(Long companyId) {
+        List<Internship> internships = internshipRepository.findByCompanyId(companyId);
+
+        List<InternshipEnrollment> enrollments = internships.stream()
+                .flatMap(
+                        internship -> internshipEnrollmentRepository.findByInternshipId(internship.getId()).stream()
+                ).toList();
+
+        List<Task> tasks = enrollments.stream()
+                .flatMap(
+                        enrollment -> taskRepository.findByEnrollmentId(enrollment.getId()).stream()
+                ).toList();
+
+        return tasks.stream()
+                .map(
+                        task -> new TaskResponse(
+                           task.getId(),
+                           task.getEnrollmentId(),
+                           task.getTitle(),
+                           task.getDescription(),
+                           task.getDueDate(),
+                           task.getStatus(),
+                           task.getRating(),
+                           task.getReviewNote(),
+                           task.getAssignedAt(),
+                           task.getCompletedAt()
+                        )
+                ).toList();
+    }
+
+    public List<TaskResponse> getTasksForIntern(Long internId) {
+        List<InternshipEnrollment> enrollments = internshipEnrollmentRepository.findByInternId(internId);
+
+        List<Task> tasks = enrollments.stream()
+                .flatMap(
+                        enrollment -> taskRepository.findByEnrollmentId(enrollment.getId()).stream()
+                ).toList();
+
+        return tasks.stream()
+                .map(
+                        task -> new TaskResponse(
+                        task.getId(),
+                        task.getEnrollmentId(),
+                        task.getTitle(),
+                        task.getDescription(),
+                        task.getDueDate(),
+                        task.getStatus(),
+                        task.getRating(),
+                        task.getReviewNote(),
+                        task.getAssignedAt(),
+                        task.getCompletedAt()
+                )).toList();
     }
 }
