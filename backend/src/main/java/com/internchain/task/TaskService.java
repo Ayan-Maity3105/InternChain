@@ -11,10 +11,7 @@ import com.internchain.intern.Intern;
 import com.internchain.intern.InternRepository;
 import com.internchain.internship.Internship;
 import com.internchain.internship.InternshipRepository;
-import com.internchain.task.dto.TaskCreateRequest;
-import com.internchain.task.dto.TaskResponse;
-import com.internchain.task.dto.TaskReviewRequest;
-import com.internchain.task.dto.TaskStatusUpdateRequest;
+import com.internchain.task.dto.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -245,5 +242,43 @@ public class TaskService {
                 task.getDueDate(), task.getStatus(), task.getRating(), task.getReviewNote(),
                 task.getAssignedAt(), task.getCompletedAt()
         );
+    }
+
+    public TaskSummaryResponse getTaskSummary(Long enrollmentId, Authentication authentication) {
+        InternshipEnrollment enrollment = internshipEnrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Internship Enrollment not found"));
+
+        boolean isCompany = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_COMPANY"));
+
+        if(isCompany) {
+            Company company = companyRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+            Internship internship = internshipRepository.findById(enrollment.getInternshipId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Internship not found"));
+
+            if(!internship.getCompanyId().equals(company.getId())) {
+                throw new ResourceNotFoundException("Enrollment not found");
+            }
+        }
+        else {
+            Intern intern = internRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() -> new ResourceNotFoundException("Intern not found"));
+
+            if(!enrollment.getInternId().equals(intern.getId())) {
+                throw new ResourceNotFoundException("Enrollment not found");
+            }
+        }
+
+        List<Task> tasks = taskRepository.findByEnrollmentId(enrollment.getId());
+
+        long total = tasks.size();
+        long pending = tasks.stream().filter(task -> task.getStatus() == TaskStatus.PENDING).count();
+        long inProgress = tasks.stream().filter(task -> task.getStatus() == TaskStatus.IN_PROGRESS).count();
+        long submitted = tasks.stream().filter(t -> t.getStatus() == TaskStatus.SUBMITTED).count();
+        long completed = tasks.stream().filter(t -> t.getStatus() == TaskStatus.COMPLETED).count();
+
+        return new TaskSummaryResponse(total, pending, inProgress, submitted, completed);
     }
 }

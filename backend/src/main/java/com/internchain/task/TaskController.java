@@ -5,10 +5,7 @@ import com.internchain.company.CompanyRepository;
 import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.intern.Intern;
 import com.internchain.intern.InternRepository;
-import com.internchain.task.dto.TaskCreateRequest;
-import com.internchain.task.dto.TaskResponse;
-import com.internchain.task.dto.TaskReviewRequest;
-import com.internchain.task.dto.TaskStatusUpdateRequest;
+import com.internchain.task.dto.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -89,6 +86,13 @@ public class TaskController {
     @GetMapping("/{taskId}")
     public ResponseEntity<TaskResponse> getTask(@PathVariable Long taskId, Authentication authentication) {
         TaskResponse response = taskService.getTask(taskId, authentication);
+        return ResponseEntity.ok(response);
+    }
+
+    // dual role: get task summary of particular enrollment
+    @GetMapping("/summary")
+    public ResponseEntity<TaskSummaryResponse> getTaskSummary(@RequestParam Long enrollmentId, Authentication authentication) {
+        TaskSummaryResponse response = taskService.getTaskSummary(enrollmentId, authentication);
         return ResponseEntity.ok(response);
     }
 }
