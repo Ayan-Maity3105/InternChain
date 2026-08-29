@@ -480,3 +480,65 @@ cross-company ownership test)
   rejection + rating range validation + cross-company rejection), listing
   (company-wide and intern-own), dual-role detail view, and summary counts — all
   passing
+
+### Sprint 6 Retrospective — Task Module
+
+**Key decisions made**
+- Task lifecycle deliberately split by role across two separate endpoints rather than
+  one shared status-update endpoint: `PATCH /api/task/{id}/status` (Intern-only,
+  PENDING→IN_PROGRESS→SUBMITTED) and `PATCH /api/task/{id}/review` (Company-only,
+  SUBMITTED→COMPLETED, with optional rating/reviewNote). Matches the ER doc's stated
+  4-stage lifecycle with distinct actors at each transition.
+- Task creation gated on the parent enrollment being `ONGOING` — cannot assign new
+  work to a completed or terminated internship. First use of `InvalidStateException`
+  for a "valid request, wrong state" business rule, distinct from ownership failures.
+- Ownership checks required walking a multi-hop chain for the first time: Task →
+  Enrollment → Internship → companyId (Company side, 3 hops) vs. Task → Enrollment →
+  internId (Intern side, 2 hops) — same asymmetry seen in Enrollment's own ownership
+  model, now one level deeper.
+- Listing "all tasks for a company" required combining data across three tables
+  (Internship → Enrollment → Task) with no single query — solved with `.flatMap()`
+  chains rather than a custom join query, an acceptable trade-off at this project's
+  scale though not how it would be done for a high-traffic production system.
+- `GET /api/task/summary` uses `@RequestParam` (query string: `?enrollmentId=`)
+  rather than `@PathVariable`, matching its generic/non-resource-specific nature per
+  the original API planning doc.
+
+**Concepts learned**
+- `.flatMap()` vs `.map()` — `.map()` transforms each stream item into exactly one
+  new item; `.flatMap()` transforms each item into a *list* of new items and merges
+  all resulting lists into one flat stream, avoiding a "list of lists" result.
+- `.count()` as a stream terminal operation — returns how many items passed a
+  `.filter()`, without collecting them into a list first.
+- Multi-hop ownership verification, generalized — chain length depends on how many
+  entities separate the resource from its owner, and isn't always symmetric between
+  Company and Intern.
+- State-machine validation via `switch` expressions, reinforced a third time
+  (Internship, Enrollment, Task) with the same shape each time.
+
+**Problems hit + how they were solved**
+- **Problem:** an ownership check in `reviewTask` used `IllegalArgumentException`
+  instead of `ResourceNotFoundException` — a copy-paste slip.
+  **Fix:** corrected to restore the consistent 404-for-ownership convention.
+- **Problem:** the Intern-side status-update controller method was missing `@Valid`
+  and `@RequestBody` entirely.
+  **Fix:** added both annotations.
+- **Problem:** minor method-name typo (`getTaAksForCompany`), cosmetic only.
+  **Fix:** corrected during review.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/task | Company JWT | Assign a task to an ONGOING enrollment |
+| GET | /api/task | Company JWT | List all tasks across the company's internships |
+| GET | /api/task/me | Intern JWT | List the intern's own tasks |
+| GET | /api/task/{id} | Company or Intern JWT | Get task detail, dual-role ownership check |
+| PATCH | /api/task/{id}/status | Intern JWT | Move task PENDING→IN_PROGRESS or IN_PROGRESS→SUBMITTED |
+| PATCH | /api/task/{id}/review | Company JWT | Mark a SUBMITTED task COMPLETED, with optional rating/reviewNote |
+| GET | /api/task/summary?enrollmentId= | Company or Intern JWT | Task counts by status for an enrollment |
+
+**Postman collection updated:** Yes — 17 test cases covering creation, both
+transition paths, rating validation, listing, detail view, and summary counts
+
+**Status:** ✅ Sprint 6 Complete
