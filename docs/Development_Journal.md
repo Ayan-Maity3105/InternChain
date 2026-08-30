@@ -542,3 +542,16 @@ cross-company ownership test)
 transition paths, rating validation, listing, detail view, and summary counts
 
 **Status:** ✅ Sprint 6 Complete
+
+## Sprint 7: Mentor Feedback Module
+
+### August 28, 2026
+
+- Built: MentorFeedback Entity, MentorFeedbackRepository and DTOs (MentorFeedbackRequest and MentorFeedbackResponse)
+- Commits: `feat: add MentorFeedback Entity and MentorFeedbackRepository`, `feat: add DTOs (MentorFeedbackRequest, MentorFeedbackResponse) for data handling`
+
+### August 29, 2026
+
+- Built: Created the POST /api/feedback/{enrollmentId} for submitting feedback for an enrollment and GET /api/feedback/{enrollmentId} for fetching feedback against an enrollment.
+- Decision made: For submitting a feedback, it is important the no previous feedback exists for that particular enrollment, and it must be marked as COMPLETED
+- Commits: `feat: add MentorFeedback controller and service with get and submit endpoints`
