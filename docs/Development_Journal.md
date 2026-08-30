@@ -387,3 +387,158 @@ cross-company ownership test)
 - Built: Add GET /api/internship/{internshipId}/enrollments endpoint
 - Purpose: This endpoint allows a company to view all the anrollments under a particular internship.
 - Commits: `feat: add endpoint to list enrollments under a specific internship`
+
+### Sprint 5 Retrospective — InternshipEnrollment Module
+
+**Key decisions made**
+- `InternshipEnrollment` built as the designed anchor entity — no `companyId` field
+  of its own; ownership is always resolved indirectly, through the linked `Internship`
+  (for Company-side checks) or directly via `internId` (for Intern-side checks).
+- Enrollment creation (`POST /api/enrollment`) requires **both** the Intern and the
+  Internship to belong to the calling Company — two independent ownership checks —
+  preventing a Company from enrolling another company's intern, or enrolling into
+  another company's internship program.
+- Status transitions restricted to `ONGOING → COMPLETED` and `ONGOING → TERMINATED`
+  only. `CERTIFICATE_ISSUED` is explicitly excluded from manual transitions via this
+  endpoint — it will only ever be set automatically by the Certificate module once a
+  certificate is actually issued (Sprint 8), preventing a Company from falsely
+  marking an enrollment as certified without a real certificate existing.
+- `GET /api/enrollment/{id}` built as a single dual-role endpoint (Company or Intern)
+  rather than two separate endpoints, with ownership logic branching internally based
+  on the caller's role — resolved via `Authentication.getAuthorities()`.
+- `GET /api/enrollment/me` reuses the existing `GET /api/enrollment/{id}` detail
+  endpoint by design — the intern's dashboard lists ongoing enrollments and the
+  frontend calls the detail endpoint per selection, rather than defining an arbitrary
+  "what counts as THE current enrollment" rule.
+- `GET /api/internship/{id}/enrollments` and `GET /api/intern/{id}/enrollments` (the
+  latter added slightly later, once a real frontend data-fetching gap was identified)
+  both built once this module existed — logic in `EnrollmentService`, exposed via
+  the respective owning controllers based on URL namespace.
+
+**Concepts learned**
+- Indirect ownership checks — verifying a resource's ownership through a *related*
+  entity's `companyId`, rather than a direct field on the resource itself.
+- Role resolution from `Authentication.getAuthorities()` using `.anyMatch(...)`.
+- `.filter()` on a stream, used ahead of `.map()`, to narrow a list before transforming it.
+- Passing the full `Authentication` object into a service method when the service
+  itself needs to branch logic based on role.
+- Cross-module service dependencies — `EnrollmentService` depends on `InternRepository`,
+  `InternshipRepository`, and `CompanyRepository`.
+
+**Problems hit + how they were solved**
+- **Problem:** `updateStatus` validated the transition but never called
+  `.setStatus(newStatus)` before saving — status silently never changed.
+  **Fix:** added the missing call before `.save()`.
+- **Problem:** `GET /api/internship/{id}/enrollments` was initially written calling
+  the wrong service (`InternService` instead of `EnrollmentService`).
+  **Fix:** moved the method to `EnrollmentService`, kept the controller in
+  `InternshipController` per URL namespace.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/enrollment | Company JWT | Enroll an intern into an internship, dual ownership validation |
+| PATCH | /api/enrollment/{id}/status | Company JWT | Update enrollment status with transition validation |
+| GET | /api/enrollment/{id} | Company or Intern JWT | Get enrollment detail, ownership checked per role |
+| GET | /api/enrollment/me | Intern JWT | List the intern's own ongoing enrollments |
+| GET | /api/internship/{id}/enrollments | Company JWT | List all enrollments under a specific internship |
+| GET | /api/intern/{id}/enrollments | Company JWT | List all enrollments for a specific intern |
+
+**Postman collection updated:** Yes — 13+ test cases covering creation, transitions, and dual-role access, plus the two supplementary listing endpoints
+
+**Status:** ✅ Sprint 5 Complete
+
+## Sprint 6: Task Module
+
+### August 23, 2026
+
+- Built: Task Entity, TaskRepository, TaskStatus Enum for task state lifecycle from PENDING → IN_PROGRESS → SUBMITTED → COMPLETED, Task related DTOs, TaskController and TaskService. 
+- Commits: `feat: add Task Entity, TaskRepository and TaskStatus Enum`, `feat: add Task module related DTOs for handling data`, `feat: add TaskController and TaskService`
+
+### August 24, 2026
+
+- Built: Created the endpoint where a company can create a task under an enrollment of their internship. Added InvalidStateException to handle the invalid status transition.
+- Commits: `feat: add create new task endpoint and InvalidStateException custom handler`
+
+### August 28, 2026
+
+- Built: Task listing endpoints for both company and intern roles (GET /api/task,
+  GET /api/task/me), intern-side status update endpoint for the two valid transitions
+  (PENDING→IN_PROGRESS, IN_PROGRESS→SUBMITTED), company-side review endpoint to mark
+  a SUBMITTED task as COMPLETED with optional rating and review note, task detail
+  view with dual-role ownership check (GET /api/task/{id}), and task summary endpoint
+  giving total/pending/in-progress/submitted/completed counts for a given enrollment
+- Commits: `feat: add task listing endpoints for company and intern roles`,
+  `feat: add task update endpoint for intern role for two valid transitions`,
+  `feat: add task review endpoint for company to mark tasks completed`,
+  `feat: add task detail view with dual-role ownership check`,
+  `feat: add endpoint for getting task summary linked to an enrollment`
+- Tested: full Task module in Postman — creation (including ONGOING-enrollment
+  gate and cross-company rejection), intern-driven transitions (valid + invalid +
+  cross-intern rejection), company-driven review (valid + premature-review
+  rejection + rating range validation + cross-company rejection), listing
+  (company-wide and intern-own), dual-role detail view, and summary counts — all
+  passing
+
+### Sprint 6 Retrospective — Task Module
+
+**Key decisions made**
+- Task lifecycle deliberately split by role across two separate endpoints rather than
+  one shared status-update endpoint: `PATCH /api/task/{id}/status` (Intern-only,
+  PENDING→IN_PROGRESS→SUBMITTED) and `PATCH /api/task/{id}/review` (Company-only,
+  SUBMITTED→COMPLETED, with optional rating/reviewNote). Matches the ER doc's stated
+  4-stage lifecycle with distinct actors at each transition.
+- Task creation gated on the parent enrollment being `ONGOING` — cannot assign new
+  work to a completed or terminated internship. First use of `InvalidStateException`
+  for a "valid request, wrong state" business rule, distinct from ownership failures.
+- Ownership checks required walking a multi-hop chain for the first time: Task →
+  Enrollment → Internship → companyId (Company side, 3 hops) vs. Task → Enrollment →
+  internId (Intern side, 2 hops) — same asymmetry seen in Enrollment's own ownership
+  model, now one level deeper.
+- Listing "all tasks for a company" required combining data across three tables
+  (Internship → Enrollment → Task) with no single query — solved with `.flatMap()`
+  chains rather than a custom join query, an acceptable trade-off at this project's
+  scale though not how it would be done for a high-traffic production system.
+- `GET /api/task/summary` uses `@RequestParam` (query string: `?enrollmentId=`)
+  rather than `@PathVariable`, matching its generic/non-resource-specific nature per
+  the original API planning doc.
+
+**Concepts learned**
+- `.flatMap()` vs `.map()` — `.map()` transforms each stream item into exactly one
+  new item; `.flatMap()` transforms each item into a *list* of new items and merges
+  all resulting lists into one flat stream, avoiding a "list of lists" result.
+- `.count()` as a stream terminal operation — returns how many items passed a
+  `.filter()`, without collecting them into a list first.
+- Multi-hop ownership verification, generalized — chain length depends on how many
+  entities separate the resource from its owner, and isn't always symmetric between
+  Company and Intern.
+- State-machine validation via `switch` expressions, reinforced a third time
+  (Internship, Enrollment, Task) with the same shape each time.
+
+**Problems hit + how they were solved**
+- **Problem:** an ownership check in `reviewTask` used `IllegalArgumentException`
+  instead of `ResourceNotFoundException` — a copy-paste slip.
+  **Fix:** corrected to restore the consistent 404-for-ownership convention.
+- **Problem:** the Intern-side status-update controller method was missing `@Valid`
+  and `@RequestBody` entirely.
+  **Fix:** added both annotations.
+- **Problem:** minor method-name typo (`getTaAksForCompany`), cosmetic only.
+  **Fix:** corrected during review.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/task | Company JWT | Assign a task to an ONGOING enrollment |
+| GET | /api/task | Company JWT | List all tasks across the company's internships |
+| GET | /api/task/me | Intern JWT | List the intern's own tasks |
+| GET | /api/task/{id} | Company or Intern JWT | Get task detail, dual-role ownership check |
+| PATCH | /api/task/{id}/status | Intern JWT | Move task PENDING→IN_PROGRESS or IN_PROGRESS→SUBMITTED |
+| PATCH | /api/task/{id}/review | Company JWT | Mark a SUBMITTED task COMPLETED, with optional rating/reviewNote |
+| GET | /api/task/summary?enrollmentId= | Company or Intern JWT | Task counts by status for an enrollment |
+
+**Postman collection updated:** Yes — 17 test cases covering creation, both
+transition paths, rating validation, listing, detail view, and summary counts
+
+**Status:** ✅ Sprint 6 Complete
