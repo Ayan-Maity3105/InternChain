@@ -1,0 +1,39 @@
+package com.internchain.report;
+
+import com.internchain.company.Company;
+import com.internchain.company.CompanyRepository;
+import com.internchain.exception.ResourceNotFoundException;
+import com.internchain.report.dto.PerformanceReportResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/reports")
+public class PerformanceReportController {
+    private final PerformanceReportService performanceReportService;
+    private final CompanyRepository companyRepository;
+
+    public PerformanceReportController(PerformanceReportService performanceReportService, CompanyRepository companyRepository) {
+        this.performanceReportService = performanceReportService;
+        this.companyRepository = companyRepository;
+    }
+
+    // company role: generate report when enrollment is completed, mentor feedback exists and no existing report
+    @PostMapping("/{enrollmentId}/generate")
+    public ResponseEntity<PerformanceReportResponse> generateReport(@PathVariable Long enrollmentId, Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        PerformanceReportResponse response = performanceReportService.generateReport(company.getId(), enrollmentId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // dual role: get report for an owned enrollment
+    @GetMapping("/{enrollmentId}")
+    public ResponseEntity<PerformanceReportResponse> getReport(@PathVariable Long enrollmentId, Authentication authentication) {
+        PerformanceReportResponse response = performanceReportService.getReport(enrollmentId, authentication);
+        return ResponseEntity.ok(response);
+    }
+}
