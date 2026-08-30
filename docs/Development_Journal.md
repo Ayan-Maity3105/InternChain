@@ -555,3 +555,65 @@ transition paths, rating validation, listing, detail view, and summary counts
 - Built: Created the POST /api/feedback/{enrollmentId} for submitting feedback for an enrollment and GET /api/feedback/{enrollmentId} for fetching feedback against an enrollment.
 - Decision made: For submitting a feedback, it is important the no previous feedback exists for that particular enrollment, and it must be marked as COMPLETED
 - Commits: `feat: add MentorFeedback controller and service with get and submit endpoints`
+
+### Sprint 7 Retrospective — MentorFeedback Module
+
+**Key decisions made**
+- Mentor is not modeled as a system user — `mentorName`/`mentorEmail` stored as
+  plain text fields on `MentorFeedback` itself ("Option B" per the ER doc), since
+  the Company submits feedback on the mentor's behalf rather than the mentor logging
+  in independently. Avoids building an entire third user type with its own auth just
+  to record who supervised the intern.
+- One feedback submission per enrollment enforced at both the DB level (`unique`
+  constraint on `enrollmentId`) and the service level (explicit `existsByEnrollmentId`
+  check before insert) — belt-and-suspenders, consistent with the general principle
+  that DB constraints are the safety net while service-level checks produce a clean,
+  specific HTTP response instead of a raw SQL error.
+- Feedback submission gated on the enrollment being `COMPLETED` — cannot submit
+  performance feedback for an internship that's still ongoing.
+- Created a new, purpose-built `DuplicateResourceException` rather than reusing the
+  narrowly-named `DuplicateEmailException` (which doesn't semantically fit a
+  duplicate-feedback case) or the more generic `IllegalArgumentException`. Gives the
+  codebase a clearer exception vocabulary as more "already exists" cases are likely
+  to appear in later modules (PerformanceReport, Certificate).
+- Ownership and existence checks ordered deliberately in `submitFeedback`: enrollment
+  ownership first, then duplicate-check, then state-check — confirming the caller is
+  even allowed to touch this enrollment before revealing anything about whether
+  feedback exists or what state it's in.
+
+**Concepts learned**
+- Extending the exception-type vocabulary deliberately as new failure categories
+  emerge, rather than overloading a small number of generic types indefinitely —
+  now: `ResourceNotFoundException` (404), `InvalidStateException` (400, wrong state),
+  `DuplicateResourceException` (409, already exists), `IllegalArgumentException`
+  (400, general validation), plus the `HttpMessageNotReadableException` and generic
+  `Exception` catch-alls from earlier sprints.
+- This module reused nearly every established pattern (multi-hop ownership,
+  dual-role detail view, uniqueness checks, state gating) with almost no genuinely
+  new mechanics — a sign the underlying architecture and conventions from earlier
+  sprints are solid enough to compose directly rather than requiring new design
+  decisions each time.
+
+**Problems hit + how they were solved**
+- **Problem:** `MentorFeedbackResponse` had a field named `Communication` (capital
+  C), inconsistent with every other camelCase field and would have produced
+  inconsistent JSON output (`"Communication"` vs. `"technicalSkills"`).
+  **Fix:** corrected to `communication`.
+- **Problem:** `MentorFeedbackRequest` included an unused `jakarta.persistence.Column`
+  import (an entity-layer annotation with no relevance on a DTO) and an unnecessary
+  `@AllArgsConstructor` (request DTOs are populated by Jackson via no-arg
+  constructor + setters, not constructed manually).
+  **Fix:** removed both for consistency with every other request DTO in the codebase.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/feedback/{enrollmentId} | Company JWT | Submit mentor feedback for a COMPLETED enrollment, one-time only |
+| GET | /api/feedback/{enrollmentId} | Company or Intern JWT | Get feedback for an enrollment, dual-role ownership check |
+
+**Postman collection updated:** Yes — submission (success, duplicate rejection,
+non-COMPLETED rejection, score-range validation, cross-company rejection) and
+retrieval (Company and Intern own-vs-others access) all tested
+
+**Status:** ✅ Sprint 7 Complete
