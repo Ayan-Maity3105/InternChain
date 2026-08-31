@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/reports")
 public class PerformanceReportController {
@@ -35,5 +37,15 @@ public class PerformanceReportController {
     public ResponseEntity<PerformanceReportResponse> getReport(@PathVariable Long enrollmentId, Authentication authentication) {
         PerformanceReportResponse response = performanceReportService.getReport(enrollmentId, authentication);
         return ResponseEntity.ok(response);
+    }
+
+    // company role: list all reports
+    @GetMapping()
+    public ResponseEntity<List<PerformanceReportResponse>> getAllReports(Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        List<PerformanceReportResponse> responses = performanceReportService.getAllReports(company.getId());
+        return ResponseEntity.ok(responses);
     }
 }

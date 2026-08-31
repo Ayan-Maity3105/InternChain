@@ -22,6 +22,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PerformanceReportService {
@@ -114,22 +115,21 @@ public class PerformanceReportService {
         boolean isCompany = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_COMPANY"));
 
-        if(isCompany) {
+        if (isCompany) {
             Company company = companyRepository.findByEmail(authentication.getName())
                     .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
 
             Internship internship = internshipRepository.findById(enrollment.getInternshipId())
                     .orElseThrow(() -> new ResourceNotFoundException("Internship not found"));
 
-            if(!internship.getCompanyId().equals(company.getId())) {
+            if (!internship.getCompanyId().equals(company.getId())) {
                 throw new ResourceNotFoundException("Internship Enrollment not found");
             }
-        }
-        else {
+        } else {
             Intern intern = internRepository.findByEmail(authentication.getName())
                     .orElseThrow(() -> new ResourceNotFoundException("Intern not found"));
 
-            if(!intern.getId().equals(enrollment.getInternId())) {
+            if (!intern.getId().equals(enrollment.getInternId())) {
                 throw new ResourceNotFoundException("Internship Enrollment not found");
             }
         }
@@ -147,5 +147,34 @@ public class PerformanceReportService {
                 report.getSummary(),
                 report.getGeneratedAt()
         );
+    }
+
+    public List<PerformanceReportResponse> getAllReports(Long companyId) {
+        List<Internship> internships = internshipRepository.findByCompanyId(companyId);
+
+        List<InternshipEnrollment> enrollments = internships.stream()
+                .flatMap(
+                        internship -> internshipEnrollmentRepository.findByInternshipId(internship.getId()).stream()
+                ).toList();
+
+        List<PerformanceReport> reports = enrollments.stream()
+                .map(enrollment -> performanceReportRepository.findByEnrollmentId(enrollment.getId()))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .toList();
+
+        return reports.stream()
+                .map(
+                        report -> new PerformanceReportResponse(
+                                report.getId(),
+                                report.getEnrollmentId(),
+                                report.getReadinessScore(),
+                                report.getCategory(),
+                                report.getStrengths(),
+                                report.getImprovements(),
+                                report.getSummary(),
+                                report.getGeneratedAt()
+                        )
+                ).toList();
     }
 }
