@@ -1,0 +1,55 @@
+:root {
+  /* Your brand colors */
+  --ink-black: #101319;
+  --blue-bell: #5195CD;
+  --amber-flame: #FFBA0A;
+  --scarlet-rush: #D4353A;
+  --radioactive-grass: #55D831;
+
+  --text-primary: #F5F7FA;
+  --text-secondary: #A0AAB8;
+
+  --font-heading: 'Poppins', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  /* Bootstrap overrides */
+  --bs-body-bg: var(--ink-black);
+  --bs-body-color: var(--text-primary);
+  --bs-primary: var(--blue-bell);
+  --bs-primary-rgb: 81, 149, 205;
+  --bs-danger: var(--scarlet-rush);
+  --bs-success: var(--radioactive-grass);
+  --bs-warning: var(--amber-flame);
+  --bs-border-color: rgba(255, 255, 255, 0.08);
+  --bs-font-sans-serif: var(--font-body);
+}
+
+body {
+  background-color: var(--ink-black);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+}
+
+/* Custom button matching Amber Flame for primary CTAs */
+.btn-amber {
+  background-color: var(--amber-flame);
+  border-color: var(--amber-flame);
+  color: var(--ink-black);
+  font-weight: 600;
+}
+
+.btn-amber:hover {
+  background-color: var(--amber-flame);
+  opacity: 0.9;
+  color: var(--ink-black);
+}
+
+/* Cards on dark background */
+.card-dark {
+  background-color: #171B22;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
