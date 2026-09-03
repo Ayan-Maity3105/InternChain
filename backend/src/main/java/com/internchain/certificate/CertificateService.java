@@ -227,27 +227,4 @@ public class CertificateService {
                         )
                 ).toList();
     }
-
-    public List<EnrollmentResponse> getCompletedEnrollment(Long companyId) {
-        List<Internship> internships = internshipRepository.findByCompanyId(companyId);
-
-        List<InternshipEnrollment> enrollments = internships.stream()
-                .flatMap(
-                        internship -> internshipEnrollmentRepository.findByInternshipId(internship.getId()).stream()
-                ).toList();
-
-        return enrollments.stream()
-                .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.COMPLETED)
-                .filter(enrollment -> certificateRepository.existsByEnrollmentId(enrollment.getId()))
-                .map(enrollment -> certificateRepository.findByEnrollmentId(enrollment.getId()))
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .map(
-                        enrollment -> new EnrollmentResponse(
-                                enrollment.getId(),
-                                enrollment.getEnrollmentId(),
-                                enrollment.
-                        )
-                )
-    }
 }
