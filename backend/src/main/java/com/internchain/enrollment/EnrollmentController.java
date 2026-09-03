@@ -69,4 +69,14 @@ public class EnrollmentController {
 
         return ResponseEntity.ok(responses);
     }
+
+    // company role: list all enrollment that are completed but have no certificate
+    @GetMapping("/completed")
+    public ResponseEntity<List<EnrollmentResponse>> getCompletedEnrollment(@RequestParam(required = false) EnrollmentStatus status, @RequestParam(required = false) Boolean certificateIssued, Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        List<EnrollmentResponse> responses = enrollmentService.getCompletedEnrollment(company.getId());
+        return ResponseEntity.ok(responses);
+    }
 }
