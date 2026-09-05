@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intern_app/features/auth/providers/auth_provider.dart';
+import 'package:intern_app/features/auth/screens/login_screen.dart';
 import '../../../core/theme/app_colors.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with TickerProviderStateMixin {
   late final AnimationController _entryController;
   late final AnimationController _pulseController;
@@ -52,18 +55,18 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _checkAuthAndNavigate() async {
     final minDisplay = Future.delayed(const Duration(milliseconds: 1800));
-
-    // TODO (Sprint 1): replace with real token check via flutter_secure_storage
-    const bool hasValidToken = false;
-
-    await minDisplay; // ensures splash shows long enough even if check is instant
+    final hasValidToken = await ref.read(authProvider.notifier).hasValidToken();
+    await minDisplay;
 
     if (!mounted) return;
 
     if (hasValidToken) {
-      // Navigator.pushReplacementNamed(context, '/home');
+      // Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
     } else {
-      // Navigator.pushReplacementNamed(context, '/login');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
     }
   }
 
