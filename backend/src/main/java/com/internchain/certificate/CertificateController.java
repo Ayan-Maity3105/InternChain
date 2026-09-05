@@ -5,7 +5,9 @@ import com.internchain.company.Company;
 import com.internchain.company.CompanyRepository;
 import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.intern.Intern;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -55,5 +57,15 @@ public class CertificateController {
     public ResponseEntity<List<CertificateResponse>> getMyCertificate(Authentication authentication) {
         List<CertificateResponse> responses = certificateService.getMyCertificate(authentication);
         return ResponseEntity.ok(responses);
+    }
+
+    // dual role: download certificate pdf
+    @GetMapping("/{enrollmentId}/pdf")
+    public ResponseEntity<byte[]> getCertificatePdf(@PathVariable Long enrollmentId, Authentication authentication) {
+        byte[] pdfBytes = certificateService.getCertificatePdf(enrollmentId, authentication);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=certificate.pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 }

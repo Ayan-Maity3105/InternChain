@@ -8,7 +8,7 @@
 		<version>4.1.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.interchain</groupId>
+	<groupId>com.internchain</groupId>
 	<artifactId>backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name/>
@@ -193,6 +193,22 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.web3j</groupId>
+				<artifactId>web3j-maven-plugin</artifactId>
+				<version>4.11.0</version>
+				<configuration>
+					<packageName>com.internchain.blockchain</packageName>
+					<sourceDestination>src/main/java</sourceDestination>
+					<soliditySourceFiles>
+						<directory>${project.basedir}/../smart-contract</directory>
+						<includes>
+							<include>**/*.abi</include>
+							<include>**/*.bin</include>
+						</includes>
+					</soliditySourceFiles>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
