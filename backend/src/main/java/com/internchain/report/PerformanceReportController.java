@@ -4,7 +4,9 @@ import com.internchain.company.Company;
 import com.internchain.company.CompanyRepository;
 import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.report.dto.PerformanceReportResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -47,5 +49,15 @@ public class PerformanceReportController {
 
         List<PerformanceReportResponse> responses = performanceReportService.getAllReports(company.getId());
         return ResponseEntity.ok(responses);
+    }
+
+    // dual role: download report pdf
+    @GetMapping("/{enrollmentId}/pdf")
+    public ResponseEntity<byte[]> getReportPdf(@PathVariable Long enrollmentId, Authentication authentication) {
+        byte[] pdfBytes = performanceReportService.getReportPdf(enrollmentId, authentication);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=performance-report.pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 }
