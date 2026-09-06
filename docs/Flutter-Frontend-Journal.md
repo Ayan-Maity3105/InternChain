@@ -32,3 +32,28 @@
 ### Status
 
 Sprint 0 complete. Intern App foundation ready — theme, structure, and entry screen in place. Sprint 1 (Auth: Login + Set New Password screens, real JWT check on splash) starts next.
+
+## Intern App (Flutter) — Sprint 1: Authentication
+
+**Date:** September 05, 2026
+
+**Goal:** Implement the intern login flow, including the mandatory first-login password reset, with real JWT-backed authentication against the Spring Boot backend.
+
+### What was done
+
+- Built the auth data layer: `AuthResponse` model, `AuthRepository` (login + set-password API calls via Dio).
+- Set up `DioClient` with a base URL pointed at the dev machine's LAN IP (testing on a physical Android device, so `localhost`/`10.0.2.2` don't apply) and an interceptor that auto-attaches the stored JWT as a Bearer token on every outgoing request.
+- Modeled auth state with a Riverpod `StateNotifier` (`AuthNotifier` + `AuthState`) covering `initial`, `loading`, `authenticated`, `needsPasswordReset`, and `error` statuses — chosen over a plain service class since auth involves multiple related fields (status, error message, pending email) changing together, plus actions (`login()`, `setPassword()`) driving those changes.
+- Discovered the backend's `LoginResponse` only returns `token` and `role` — the `firstLogin` flag is embedded inside the JWT's claims, not the response body. Added `jwt_decoder` to decode the JWT client-side (decode-only, no verification needed since the client never needs to trust the claims cryptographically — just read them) and branch the login flow based on the `firstLogin` claim.
+- Built the **Login screen** — email/password fields, inline error display, loading state on the button, matching the dark theme mockup.
+- Built the **Set New Password screen** — live password requirement checklist (8+ characters, one number, one special character) driven by getters that re-evaluate on every keystroke, confirm-password matching, and a disabled submit button until all conditions are met.
+- Wired the splash screen's stubbed auth check to a real `hasValidToken()` call against secure storage, routing to Login when no token exists.
+- Fixed a 403 on `/api/intern/set-password` — required attaching the first-login JWT (issued even though `firstLogin: true`) as the Bearer token when calling the set-password endpoint, since the endpoint expects an authenticated request rather than being fully public.
+
+### Git
+
+- Commit: `feat(intern-app): implement login and first-login password reset flow with JWT auth`
+
+### Status
+
+Sprint 1 complete. Full auth flow — login, first-login detection, password reset, token persistence — tested end-to-end on a physical Android device against the live backend.
