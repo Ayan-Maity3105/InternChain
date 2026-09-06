@@ -1,5 +1,6 @@
 package com.internchain.enrollment;
 
+import com.internchain.certificate.CertificateRepository;
 import com.internchain.company.Company;
 import com.internchain.company.CompanyRepository;
 import com.internchain.enrollment.dto.EnrollmentCreateRequest;
@@ -14,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class EnrollmentService {
@@ -21,16 +23,19 @@ public class EnrollmentService {
     private final InternRepository internRepository;
     private final InternshipRepository internshipRepository;
     private final CompanyRepository companyRepository;
+    private final CertificateRepository certificateRepository;
 
     public EnrollmentService(
             InternshipEnrollmentRepository internshipEnrollmentRepository,
             InternRepository internRepository,
             InternshipRepository internshipRepository,
-            CompanyRepository companyRepository) {
+            CompanyRepository companyRepository,
+            CertificateRepository certificateRepository) {
         this.internshipEnrollmentRepository = internshipEnrollmentRepository;
         this.internRepository = internRepository;
         this.internshipRepository = internshipRepository;
         this.companyRepository = companyRepository;
+        this.certificateRepository = certificateRepository;
     }
 
     public EnrollmentResponse enroll(EnrollmentCreateRequest enrollmentCreateRequest, Long companyId) {
@@ -197,5 +202,27 @@ public class EnrollmentService {
                         enrollment.getEnrolledAt()
                 ))
                 .toList();
+    }
+
+    public List<EnrollmentResponse> getCompletedEnrollment(Long companyId) {
+        List<Internship> internships = internshipRepository.findByCompanyId(companyId);
+
+        List<InternshipEnrollment> enrollments = internships.stream()
+                .flatMap(
+                        internship -> internshipEnrollmentRepository.findByInternshipId(internship.getId()).stream()
+                ).toList();
+
+        return enrollments.stream()
+                .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.COMPLETED)
+                .filter(enrollment -> !certificateRepository.existsByEnrollmentId(enrollment.getId()))
+                .map(
+                        enrollment -> new EnrollmentResponse(
+                                enrollment.getId(),
+                                enrollment.getInternId(),
+                                enrollment.getInternshipId(),
+                                enrollment.getStatus(),
+                                enrollment.getEnrolledAt()
+                        )
+                ).toList();
     }
 }

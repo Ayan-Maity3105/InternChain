@@ -5,7 +5,10 @@ import com.internchain.company.CompanyRepository;
 import com.internchain.enrollment.EnrollmentService;
 import com.internchain.enrollment.dto.EnrollmentResponse;
 import com.internchain.exception.ResourceNotFoundException;
+import com.internchain.intern.Intern;
+import com.internchain.intern.InternRepository;
 import com.internchain.internship.dto.InternshipCreateRequest;
+import com.internchain.internship.dto.InternshipDetailResponse;
 import com.internchain.internship.dto.InternshipResponse;
 import com.internchain.internship.dto.InternshipStatusUpdateRequest;
 import jakarta.validation.Valid;
@@ -22,11 +25,13 @@ public class InternshipController {
     private final InternshipService internshipService;
     private final CompanyRepository companyRepository;
     private final EnrollmentService enrollmentService;
+    private final InternRepository internRepository;
 
-    public InternshipController(InternshipService internshipService, CompanyRepository companyRepository, EnrollmentService enrollmentService) {
+    public InternshipController(InternshipService internshipService, CompanyRepository companyRepository, EnrollmentService enrollmentService, InternRepository internRepository) {
         this.internshipService = internshipService;
         this.companyRepository = companyRepository;
         this.enrollmentService = enrollmentService;
+        this.internRepository = internRepository;
     }
 
     // create internship
@@ -81,6 +86,17 @@ public class InternshipController {
 
         List<EnrollmentResponse> response = enrollmentService.getAllEnrollment(internshipId, company.getId());
 
+        return ResponseEntity.ok(response);
+    }
+
+    // intern role: get internship detail for an internship they're enrolled in
+    @GetMapping("/{internshipId}/detail")
+    public ResponseEntity<InternshipDetailResponse> getInternshipDetailForIntern(
+            @PathVariable Long internshipId, Authentication authentication) {
+        Intern intern = internRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Intern not found"));
+
+        InternshipDetailResponse response = internshipService.getInternshipDetailForIntern(internshipId, intern.getId());
         return ResponseEntity.ok(response);
     }
 }
