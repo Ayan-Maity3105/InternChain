@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intern_app/features/certificate/screens/certificate_screen.dart';
 import 'package:intern_app/features/report/screens/report_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/home/screens/home_screen.dart';
@@ -18,7 +19,7 @@ class _MainNavShellState extends State<MainNavShell> {
     HomeScreen(),
     TasksScreen(),
     ReportScreen(),   // swap in ReportScreen (Sprint 4)
-    _PlaceholderScreen(title: 'Cert'),     // swap in CertificateScreen (Sprint 5)
+    CertificateScreen(),     // swap in CertificateScreen (Sprint 5)
   ];
 
   @override

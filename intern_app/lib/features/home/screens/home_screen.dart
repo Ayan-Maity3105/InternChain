@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intern_app/features/certificate/providers/certificate_provider.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -30,6 +31,7 @@ class HomeScreen extends ConsumerWidget {
     final homeAsync = ref.watch(homeDataProvider);
     final selected = ref.watch(selectedEnrollmentProvider);
     final reportAsync = ref.watch(reportProvider);
+    final certAsync = ref.watch(certificateProvider);
 
     return Scaffold(
       backgroundColor: AppColors.inkBlack,
@@ -58,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
                 _buildReportTeaser(reportAsync),
                 const SizedBox(height: 12),
-                _buildCertTeaser(), // wired properly once certificate module exists
+                _buildCertTeaser(certAsync), // wired properly once certificate module exists
               ],
             ),
           ),
@@ -192,9 +194,14 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildCertTeaser() {
-    // TODO: wire to real certificate provider once Sprint 5 builds it
-    return _teaserCard(title: 'Certificate', subtitle: 'Not yet issued', ready: false);
+  Widget _buildCertTeaser(AsyncValue certAsync) {
+    return certAsync.when(
+      loading: () => _teaserCard(title: 'Certificate', subtitle: 'Loading...', ready: false),
+      error: (_, __) => _teaserCard(title: 'Certificate', subtitle: 'Not yet issued', ready: false),
+      data: (cert) => cert == null
+          ? _teaserCard(title: 'Certificate', subtitle: 'Not yet issued', ready: false)
+          : _teaserCard(title: 'Certificate', subtitle: 'Ready to download', ready: true),
+    );
   }
 
   Widget _teaserCard({required String title, required String subtitle, required bool ready}) {
