@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../enrollment/providers/enrollment_selection_provider.dart';
+import '../../report/providers/report_provider.dart';
+import '../../profile/screens/profile_screen.dart';
 import '../models/home_data.dart';
 import '../providers/home_provider.dart';
 
@@ -25,6 +28,8 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final homeAsync = ref.watch(homeDataProvider);
+    final selected = ref.watch(selectedEnrollmentProvider);
+    final reportAsync = ref.watch(reportProvider);
 
     return Scaffold(
       backgroundColor: AppColors.inkBlack,
@@ -43,23 +48,17 @@ class HomeScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                _buildGreetingRow(data),
+                _buildGreetingRow(context, data),
                 const SizedBox(height: 24),
-                _buildInternshipCard(data),
+                _buildInternshipCard(data, selected?.enrollment.status ?? ''),
                 const SizedBox(height: 24),
                 Text('TASK SUMMARY', style: AppTextStyles.label),
                 const SizedBox(height: 12),
                 _buildTaskSummaryRow(data),
                 const SizedBox(height: 24),
-                _buildTeaserCard(
-                  title: 'Performance report',
-                  subtitle: 'Not yet generated',
-                ),
+                _buildReportTeaser(reportAsync),
                 const SizedBox(height: 12),
-                _buildTeaserCard(
-                  title: 'Certificate',
-                  subtitle: 'Not yet issued',
-                ),
+                _buildCertTeaser(), // wired properly once certificate module exists
               ],
             ),
           ),
@@ -68,7 +67,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildGreetingRow(HomeData data) {
+  Widget _buildGreetingRow(BuildContext context, HomeData data) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -76,19 +75,27 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_greeting() + ',', style: AppTextStyles.bodyMedium),
+              Text('${_greeting()},', style: AppTextStyles.bodyMedium),
               Text(data.internProfile.name, style: AppTextStyles.h2),
             ],
           ),
         ),
-        CircleAvatar(
-          radius: 22,
-          backgroundColor: AppColors.blueBell,
-          child: Text(
-            _initials(data.internProfile.name),
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
+        GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            );
+          },
+          child: CircleAvatar(
+            radius: 22,
+            backgroundColor: AppColors.blueBell,
+            child: Text(
+              _initials(data.internProfile.name),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -96,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildInternshipCard(HomeData data) {
+  Widget _buildInternshipCard(HomeData data, String status) {
     final dateFmt = DateFormat('dd MMM yyyy');
     return Container(
       padding: const EdgeInsets.all(18),
@@ -112,7 +119,7 @@ class HomeScreen extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('CURRENT INTERNSHIP', style: AppTextStyles.label),
-              _buildStatusPill(data.enrollment.status),
+              _buildStatusPill(status),
             ],
           ),
           const SizedBox(height: 8),
@@ -140,10 +147,7 @@ class HomeScreen extends ConsumerWidget {
         color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(
-        status,
-        style: AppTextStyles.badge.copyWith(color: color),
-      ),
+      child: Text(status, style: AppTextStyles.badge.copyWith(color: color)),
     );
   }
 
@@ -178,7 +182,22 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTeaserCard({required String title, required String subtitle}) {
+  Widget _buildReportTeaser(AsyncValue reportAsync) {
+    return reportAsync.when(
+      loading: () => _teaserCard(title: 'Performance report', subtitle: 'Loading...', ready: false),
+      error: (_, __) => _teaserCard(title: 'Performance report', subtitle: 'Not yet generated', ready: false),
+      data: (report) => report == null
+          ? _teaserCard(title: 'Performance report', subtitle: 'Not yet generated', ready: false)
+          : _teaserCard(title: 'Performance report', subtitle: 'Ready to download', ready: true),
+    );
+  }
+
+  Widget _buildCertTeaser() {
+    // TODO: wire to real certificate provider once Sprint 5 builds it
+    return _teaserCard(title: 'Certificate', subtitle: 'Not yet issued', ready: false);
+  }
+
+  Widget _teaserCard({required String title, required String subtitle, required bool ready}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
@@ -193,10 +212,16 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
-              Text(subtitle, style: AppTextStyles.bodySmall),
+              Text(subtitle, style: AppTextStyles.bodySmall.copyWith(
+                color: ready ? AppColors.radioactiveGrass : AppColors.textSecondary,
+              )),
             ],
           ),
-          const Icon(Icons.access_time, color: AppColors.amberFlame, size: 20),
+          Icon(
+            ready ? Icons.download : Icons.access_time,
+            color: ready ? AppColors.radioactiveGrass : AppColors.amberFlame,
+            size: 20,
+          ),
         ],
       ),
     );

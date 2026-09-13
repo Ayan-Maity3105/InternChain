@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intern_app/features/report/screens/report_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/tasks/screens/tasks_screen.dart';
@@ -16,7 +17,7 @@ class _MainNavShellState extends State<MainNavShell> {
   static const List<Widget> _screens = [
     HomeScreen(),
     TasksScreen(),
-    _PlaceholderScreen(title: 'Report'),   // swap in ReportScreen (Sprint 4)
+    ReportScreen(),   // swap in ReportScreen (Sprint 4)
     _PlaceholderScreen(title: 'Cert'),     // swap in CertificateScreen (Sprint 5)
   ];
 
