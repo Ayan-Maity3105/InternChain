@@ -26,7 +26,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/company/register",
-                                "/api/auth/**"
+                                "/api/auth/**",
+                                "/api/intern/set-password",
+                                "/api/certificate/verify"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
