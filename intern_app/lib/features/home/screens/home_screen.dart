@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intern_app/features/certificate/providers/certificate_provider.dart';
+import 'package:intern_app/features/verify/screens/qr_scanner_screen.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -99,6 +100,14 @@ class HomeScreen extends ConsumerWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+          ),
+        ),
+
+        IconButton(
+          icon: const Icon(Icons.qr_code_scanner),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const QrScannerScreen()),
           ),
         ),
       ],
