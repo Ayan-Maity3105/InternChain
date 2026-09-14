@@ -49,9 +49,10 @@ class EnrollmentSelectionScreen extends ConsumerWidget {
     return InkWell(
       onTap: () {
         ref.read(selectedEnrollmentProvider.notifier).state = item;
-        Navigator.pushReplacement(
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (_) => const MainNavShell()),
+            (route) => false,
         );
       },
       borderRadius: BorderRadius.circular(16),

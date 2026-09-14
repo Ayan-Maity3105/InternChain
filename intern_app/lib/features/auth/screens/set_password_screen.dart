@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intern_app/features/home/screens/home_screen.dart';
+import 'package:intern_app/shared/widgets/main_nav_shell.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../providers/auth_provider.dart';
@@ -30,7 +31,7 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
 
     ref.listen(authProvider, (previous, next) {
       if (next.status == AuthStatus.authenticated) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainNavShell()));
       }
     });
 

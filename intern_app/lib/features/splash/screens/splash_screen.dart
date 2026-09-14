@@ -4,6 +4,7 @@ import 'package:intern_app/features/auth/providers/auth_provider.dart';
 import 'package:intern_app/features/auth/screens/login_screen.dart';
 import 'package:intern_app/features/enrollment/screens/enrollment_selection_screen.dart';
 import 'package:intern_app/features/home/screens/home_screen.dart';
+import 'package:intern_app/features/landing/screens/landing_screen.dart';
 import 'package:intern_app/shared/widgets/main_nav_shell.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -64,11 +65,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     if (!mounted) return;
 
     if (hasValidToken) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const EnrollmentSelectionScreen()));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const EnrollmentSelectionScreen()),
+      );
     } else {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        MaterialPageRoute(builder: (_) => const LandingScreen()),
       );
     }
   }

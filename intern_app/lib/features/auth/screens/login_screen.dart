@@ -42,7 +42,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           MaterialPageRoute(builder: (_) => const SetPasswordScreen()),
         );
       } else if (next.status == AuthStatus.authenticated) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const EnrollmentSelectionScreen()));
+        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const EnrollmentSelectionScreen()), (route) => false);
       }
     });
 

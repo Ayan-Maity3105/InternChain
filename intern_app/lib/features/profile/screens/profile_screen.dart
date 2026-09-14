@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intern_app/features/landing/screens/landing_screen.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -48,9 +49,10 @@ class ProfileScreen extends ConsumerWidget {
                 label: 'Switch enrollment',
                 onTap: () {
                   ref.read(selectedEnrollmentProvider.notifier).state = null;
-                  Navigator.pushReplacement(
+                  Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const EnrollmentSelectionScreen()),
+                      (route) => false,
                   );
                 },
               ),
@@ -65,7 +67,7 @@ class ProfileScreen extends ConsumerWidget {
                   if (context.mounted) {
                     Navigator.pushAndRemoveUntil(
                       context,
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      MaterialPageRoute(builder: (_) => const LandingScreen()),
                           (route) => false,
                     );
                   }
