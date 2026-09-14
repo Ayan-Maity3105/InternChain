@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intern_app/features/enrollment/providers/enrollment_selection_provider.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -12,6 +13,7 @@ class TasksScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(selectedEnrollmentProvider);
     final tasksAsync = ref.watch(tasksListProvider);
     final selectedFilter = ref.watch(taskFilterProvider);
 
@@ -34,7 +36,8 @@ class TasksScreen extends ConsumerWidget {
                   child: Text('Could not load tasks.', style: AppTextStyles.bodyMedium),
                 ),
                 data: (tasks) {
-                  final filtered = _applyFilter(tasks, selectedFilter);
+                  final scopedTasks = tasks.where((t) => t.enrollmentId == selected?.enrollment.id).toList();
+                  final filtered = _applyFilter(scopedTasks, selectedFilter);
                   if (filtered.isEmpty) {
                     return Center(
                       child: Text('No tasks here.', style: AppTextStyles.bodyMedium),
