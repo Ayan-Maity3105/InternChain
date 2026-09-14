@@ -1,10 +1,14 @@
 package com.internchain.certificate;
 
+import com.internchain.audit.AuditLog;
+import com.internchain.audit.dto.AuditLogResponse;
 import com.internchain.certificate.dto.CertificateResponse;
+import com.internchain.certificate.dto.VerificationResponse;
 import com.internchain.company.Company;
 import com.internchain.company.CompanyRepository;
 import com.internchain.exception.ResourceNotFoundException;
 import com.internchain.intern.Intern;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,10 +23,12 @@ import java.util.List;
 public class CertificateController {
     private final CertificateService certificateService;
     private final CompanyRepository companyRepository;
+    private final CertificateVerificationService certificateVerificationService;
 
-    public CertificateController(CertificateService certificateService, CompanyRepository companyRepository) {
+    public CertificateController(CertificateService certificateService, CompanyRepository companyRepository, CertificateVerificationService certificateVerificationService) {
         this.certificateService = certificateService;
         this.companyRepository = companyRepository;
+        this.certificateVerificationService = certificateVerificationService;
     }
 
     // company role: issues certificate on enrollment completion
@@ -67,5 +73,26 @@ public class CertificateController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=certificate.pdf")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdfBytes);
+    }
+
+    // no auth: verify certificate and log it
+    @GetMapping("/verify")
+    public ResponseEntity<VerificationResponse> verify(
+            @RequestParam String hash,
+            HttpServletRequest request) {
+        String scannerIp = request.getRemoteAddr();
+        String userAgent = request.getHeader("User-Agent");
+        VerificationResponse response = certificateVerificationService.verify(hash, scannerIp, userAgent);
+        return ResponseEntity.ok(response);
+    }
+
+    // company role: list all audits
+    @GetMapping("/audit-logs")
+    public ResponseEntity<List<AuditLogResponse>> getAuditLogs(Authentication authentication) {
+        Company company = companyRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+
+        List<AuditLogResponse> responses = certificateVerificationService.getAuditLogs(company.getId());
+        return ResponseEntity.ok(responses);
     }
 }
