@@ -115,3 +115,66 @@ Sprint 2 complete. Home screen live and tested end-to-end against the backend on
 ### Status
 
 Sprint 3 complete and tested end-to-end on physical device — task list, filters, detail view, status transitions, and mentor feedback display all working.
+
+## Intern App (Flutter) — Sprint 4: Performance Report, Multi-Enrollment Support & Profile
+
+**Date:** September 13, 2026
+
+**Goal:** Build the Performance Report screen, and address a design gap discovered mid-sprint — the app assumed a single "current" enrollment per intern, which breaks for interns with multiple enrollments (past or concurrent) at the same company.
+
+### Performance Report
+
+- Confirmed backend contract: `GET /reports/{enrollmentId}` returns `PerformanceReportResponse` (readiness score, category, strengths, improvements, summary), with a 404 meaning "not generated yet" — an expected state, not an error.
+- Modeled this distinction in `ReportRepository.fetchReport()` by catching the 404 and returning `null`, rather than propagating an exception — keeping the UI layer simple (`if (report == null) → empty state`).
+- Built the **Report screen**: readiness score card with category-based color coding (Excellent/Good/Average/Needs Improvement), AI summary, and bulleted strengths/areas-to-improve sections (backend returns these as newline-separated strings, parsed into bullet lists client-side).
+- Added **PDF download**: `GET /reports/{enrollmentId}/pdf` fetched as raw bytes (`ResponseType.bytes`), saved to app-private storage via `path_provider`, opened directly in the device's PDF viewer via `open_filex`. Decided against public Downloads folder storage (would require Android scoped-storage permission handling) since opening in a viewer directly meets the actual need.
+
+### Design gap found & fixed: multi-enrollment support
+
+- Discovered the Home screen's original logic (fetch all enrollments, silently pick the one with `ONGOING` status, fallback to the first) breaks for interns with multiple enrollments — they'd have no way to view a *previous* enrollment's report or certificate, which defeats a core purpose of the platform (verifiable proof of past internships, not just the current one).
+- Restructured the flow: **Login/Splash → Enrollment Selection → Home**, with enrollment selection as an explicit, persistent piece of Riverpod state (`selectedEnrollmentProvider`) that Home, Report, and Tasks all read from — rather than each screen independently guessing.
+- Built **Enrollment Selection screen** — lists all enrollments (title, company, domain, dates, status pill) fetched via `Future.wait` (parallel internship-detail lookups per enrollment, not sequential). Auto-skips straight to Home when an intern has exactly one enrollment, to avoid an unnecessary extra tap for the common case.
+- Refactored `HomeRepository`/`homeDataProvider` and `reportProvider` to take the selected enrollment as their data source instead of independently fetching/guessing enrollment state.
+- Tasks screen scoped client-side by filtering the full task list (`/task/me` returns all tasks across all enrollments) against the selected enrollment's ID, since that endpoint has no per-enrollment filter param.
+
+### Profile screen
+
+- Built per a new design pass: identity card (avatar initials, name, email), stats row (Total/Ongoing/Completed internships — computed client-side from the already-fetched enrollment list, no new backend endpoint needed), and two action tiles: **Switch enrollment** (clears selection, returns to Enrollment Selection) and **Logout** (clears JWT + role from secure storage, resets auth state, wipes navigation stack back to Login).
+- Wired Home's avatar into a tappable button opening Profile, and updated Home's report teaser card to reflect real state ("Not yet generated" vs "Ready to download") based on live `reportProvider` data. Certificate teaser remains a placeholder pending Sprint 5's certificate module.
+
+### Git
+
+- Commits: `feat(intern-app): add performance report screen with readiness score and PDF download`, `feat(intern-app): add profile screen with stats, switch enrollment, and logout`, `feat(intern-app): add enrollment selection screen for multi-enrollment support`, `refactor(intern-app): scope home and report data to selected enrollment instead of guessing`, `chore(intern-app): add path_provider and open_filex for PDF download support`
+
+### Status
+
+Report, multi-enrollment selection, and Profile are complete and tested end-to-end.
+
+## Intern App (Flutter) — Sprint 5 & 6: Certificate Display and QR Verification
+
+**Date:** 13 September 2026
+
+**Goal:** Build the Certificate screen (issued/not-issued states, QR display, PDF download) and a standalone QR scanning flow to verify any InternChain certificate.
+
+### Certificate screen
+
+- Confirmed backend contract: `GET /certificate/{enrollmentId}` (404 = not issued yet, same pattern as reports), `GET /certificate/{enrollmentId}/pdf` for download. `CertificateResponse` includes a pre-rendered `qrCodeBase64` — backend generates the QR image itself, no client-side QR generation needed.
+- Built Certificate screen reusing the same repository/provider/PDF-download patterns established in Sprint 4 for Report — `FutureProvider` scoped to `selectedEnrollmentProvider`, `null` return for "not issued" rather than throwing.
+- Rendered the QR via `Image.memory(base64Decode(...))` — decoding the backend's base64 string into raw bytes, displayed on a white background container for scan contrast against the app's dark theme.
+- Wired Home's certificate teaser card to real state ("Not yet issued" vs "Ready to download"), completing both teaser cards from the original Home design.
+
+### QR Verification flow
+
+- Confirmed `GET /certificate/verify?hash=...` is a public, unauthenticated endpoint returning `{verified, message, certificate}` — always 200 OK, no 404 branch (unlike report/certificate fetch).
+- Added camera-based QR scanning via `mobile_scanner` — new capability distinct from anything built so far (previous screens were all network/UI, no device camera access). Required adding `CAMERA` permission to `AndroidManifest.xml`.
+- Designed as a standalone flow (not tied to any enrollment) accessible via a scan icon in Home's app bar, since verification can apply to any certificate, not just the logged-in intern's own.
+- Debugged a verification mismatch: certificates scanned as "not verified" despite the same hash succeeding via Postman. Root cause — the QR encodes a custom URI (`internchain://verify?hash=...`), not the raw hash string as initially assumed. Fixed by parsing the scanned value with Dart's built-in `Uri.parse()` and extracting the `hash` query parameter before calling the backend, rather than passing the raw scanned string directly.
+- Built the verified/not-verified result screens per the mockup — green check + certificate detail card for valid scans, red X + retry for invalid ones, both with a "Scan again" action returning to the scanner.
+
+### Git
+
+- Commits: `feat(intern-app): add certificate screen with QR display and PDF download`, `feat(intern-app): add QR certificate verification flow with camera scanning`
+
+### Status
+
+Sprint 5 and 6 complete. The full intern journey specified at the start of this build — auth, enrollment selection, home, tasks, performance report, certificate, and QR verification — is now implemented and tested end-to-end on a physical Android device.
