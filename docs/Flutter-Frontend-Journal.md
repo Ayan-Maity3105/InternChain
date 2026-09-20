@@ -178,3 +178,31 @@ Report, multi-enrollment selection, and Profile are complete and tested end-to-e
 ### Status
 
 Sprint 5 and 6 complete. The full intern journey specified at the start of this build — auth, enrollment selection, home, tasks, performance report, certificate, and QR verification — is now implemented and tested end-to-end on a physical Android device.
+
+## Intern App (Flutter) — Sprint 7: Public Landing Screen & Navigation Fixes
+
+**Date:** September, 14 2026
+
+**Goal:** Add a public entry point for certificate verification (usable without logging in), and fix navigation stack bugs discovered during end-to-end testing.
+
+### Public Landing screen
+
+- Recognized that QR certificate verification is meant to serve *any* verifier (recruiters, colleges, HR) — not just logged-in interns — so gating it behind the Login screen contradicted the platform's core purpose. Restructured the entry flow: **Splash → Landing (Login / Scan a certificate) → respective flow**, rather than Splash routing straight into Login.
+- Built **Landing screen** with two entry points: "Login" (existing auth flow) and "Scan a certificate" (QR scanner, no auth required).
+- Splash now branches on token validity: valid token skips straight to Enrollment Selection (returning, logged-in user); no/invalid token routes to Landing instead of directly to Login.
+- Confirmed backend's `/api/certificate/verify` is `permitAll()` in Spring Security config — no JWT required, matches the public-verification design from the original thesis.
+- Updated Verification Result screen's actions: "Done" now returns to Landing (clearing the navigation stack), with "Scan another" as a secondary action to re-open the scanner directly — matching the intended flow where a public user can verify multiple certificates in one sitting without re-navigating each time.
+
+### Bug fixed: navigation stack leaks causing incorrect back-button behavior
+
+- Discovered that pressing the hardware back button from Home returned directly to the Landing screen, skipping the expected app-exit behavior.
+- Root cause: several navigation calls into `MainNavShell` (both the manual enrollment-selection tap and the auto-skip-for-single-enrollment path) used `pushReplacement`, which only swaps the current top-of-stack screen rather than clearing everything beneath it — leaving Landing/Login stranded at the bottom of the stack indefinitely.
+- Fixed both entry points into `MainNavShell` by switching to `pushAndRemoveUntil(..., (route) => false)`, fully clearing prior screens once the user reaches the authenticated app shell — consistent with the same pattern already used for logout and forced token-expiry redirects.
+
+### Git
+
+- Commit: `feat(intern-app): add public landing screen with login/scan entry points, fix navigation stack leaks`
+
+### Status
+
+Full intern journey — auth, enrollment selection, home, tasks, performance report, certificate, QR verification, and now public certificate verification without login — is complete and tested end-to-end on a physical Android device.
