@@ -617,3 +617,4 @@ non-COMPLETED rejection, score-range validation, cross-company rejection) and
 retrieval (Company and Intern own-vs-others access) all tested
 
 **Status:** ✅ Sprint 7 Complete
+

@@ -57,3 +57,35 @@ Sprint 0 complete. Intern App foundation ready — theme, structure, and entry s
 ### Status
 
 Sprint 1 complete. Full auth flow — login, first-login detection, password reset, token persistence — tested end-to-end on a physical Android device against the live backend.
+
+## Intern App (Flutter) — Sprint 2: Home Screen
+
+**Date:** September 06, 2026
+
+**Goal:** Build the Home screen — greeting, current internship overview, task summary, and report/certificate status teasers — wired to live backend data.
+
+### What was done
+
+- Mapped out the full data dependency chain needed for Home, since no single endpoint returns everything the screen needs:
+  1. `GET /intern/me` → intern's name (for the greeting)
+  2. `GET /enrollment/me` → list of enrollments; active one selected by `status == ONGOING`
+  3. `GET /internship/{internshipId}/detail` → internship title, domain, company name, start/end dates
+  4. `GET /task/summary?enrollmentId={id}` → task counts (total, pending, in progress, submitted, completed)
+- Built typed models for each response (`InternProfile`, `Enrollment`, `InternshipDetail`, `TaskSummary`) plus a combined `HomeData` wrapper bundling all four for the UI layer.
+- Built `HomeRepository`, chaining all four calls sequentially into one `fetchHomeData()` method.
+- Modeled Home's state with Riverpod's `FutureProvider` rather than a `StateNotifier` — appropriate here since Home is a one-shot "fetch and display" case with no user-triggered mutations, unlike auth's login/reset actions. `FutureProvider` gives automatic loading/error/data states via `AsyncValue.when()`.
+- Built the **Home screen** UI: personalized greeting with time-of-day logic (morning/afternoon/evening) and initials avatar, current internship card (title, company, domain, status pill, date range), a 3-box task summary row (Total/Done/Pending), and teaser cards for Performance Report and Certificate (both showing "not yet available" states, matching the mockup's default state for an ongoing internship).
+- Added pull-to-refresh via `RefreshIndicator` tied to `ref.refresh(homeDataProvider.future)`.
+- Added `intl` package for date formatting (`dd MMM yyyy`, matching the mockup's date style).
+
+### Bug fixed
+
+- App got stuck on the splash screen after Sprint 1's auth wiring — root cause was a leftover commented-out `Navigator.pushReplacement` call in `_checkAuthAndNavigate()` for the "valid token" branch (placeholder from before Home screen existed). Uncommented once `HomeScreen` was built, fixing the navigation.
+
+### Git
+
+- Commit: `feat(intern-app): add home screen with internship card, intern details and task summary`
+
+### Status
+
+Sprint 2 complete. Home screen live and tested end-to-end against the backend on a physical Android device.
