@@ -89,3 +89,29 @@ Sprint 1 complete. Full auth flow — login, first-login detection, password res
 ### Status
 
 Sprint 2 complete. Home screen live and tested end-to-end against the backend on a physical Android device.
+
+## Intern App (Flutter) — Sprint 3: Tasks & Bottom Navigation
+
+**Date:** September 10, 2026
+
+**Goal:** Build the Tasks list (with status filters) and Task Detail screens, including the intern-side task status transitions, and wire up persistent bottom navigation across the app.
+
+### What was done
+
+- Confirmed backend's task status state machine: `PENDING → IN_PROGRESS → SUBMITTED` (intern-driven), with `SUBMITTED`/`COMPLETED` terminal from the intern's side — only the company/mentor can move a task out of `SUBMITTED`. Modeled this explicitly in the UI rather than a generic "mark complete" action.
+- Built `Task` model with an enum-based `TaskStatus` and dedicated string conversion functions (`taskStatusFromString`/`taskStatusToApiString`) to bridge Dart enum naming against the backend's `SCREAMING_CASE` JSON values.
+- Built `TaskRepository` (list, detail, status update via `PATCH /task/{id}/status`) and Riverpod providers: `tasksListProvider` (`FutureProvider`, fetch-and-display) and `taskFilterProvider` (`StateProvider`, simple selected-tab state).
+- Built **Tasks list screen** — horizontal filter chips (All / In Progress / Submitted / Complete), task cards with status badges, pull-to-refresh.
+- Built **Task Detail screen** — status-aware action area: "Start task" button for `PENDING`, "Submit task" (amber CTA) for `IN_PROGRESS` with a submission-lock warning, "Awaiting review" state for `SUBMITTED`, "Completed" state for `COMPLETED`. Uses local screen state (not a global provider) since task detail is scoped to one `taskId` at a time.
+- Added a **mentor feedback card** (star rating out of 10 + review note, centered card design) shown on completed/reviewed tasks, replacing plain key-value rows for a more visual presentation.
+- After a status update, `ref.invalidate(tasksListProvider)` is called so the list screen refetches fresh data next time it's viewed, rather than showing stale status.
+- Built **`MainNavShell`** — persistent bottom navigation (Home / Tasks / Report / Cert) using `IndexedStack` so switching tabs doesn't destroy and rebuild screens (preserves already-loaded data, avoids refetch flicker). Report and Certificate tabs currently show placeholder screens pending Sprints 4–5.
+- Updated Login and Splash navigation targets to route into `MainNavShell` instead of directly to `HomeScreen`.
+
+### Git
+
+- Commit: `feat(intern-app): add tasks list/detail screens, bottom nav shell, mentor feedback card`
+
+### Status
+
+Sprint 3 complete and tested end-to-end on physical device — task list, filters, detail view, status transitions, and mentor feedback display all working.
