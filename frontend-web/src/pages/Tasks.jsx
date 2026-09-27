@@ -5,6 +5,7 @@ import { getInterns, getInternEnrollments } from "../api/internApi";
 import { getInternships } from "../api/internshipApi";
 import AssignTaskModal from "../components/AssignTaskModal";
 import TaskReviewModal from "../components/TaskReviewModal";
+import { motion } from "framer-motion";
 
 const statusPill = {
   PENDING: "bg-slate-500/10 text-slate-400",
@@ -74,7 +75,7 @@ function Tasks() {
 
   return (
     <div>
-      <div className="flex justify-between items-start flex-wrap gap-3 mb-5">
+      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex justify-between items-start flex-wrap gap-3 mb-5">
         <div>
           <h1 className="text-2xl font-bold">Tasks</h1>
           <p className="text-sm text-slate-400 mt-1">Assign work, track progress and review submissions.</p>
@@ -83,7 +84,7 @@ function Tasks() {
           className="inline-flex items-center gap-2 bg-gradient-to-r from-violet-500 to-cyan-500 text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:opacity-90 transition whitespace-nowrap">
           <Plus size={16} /> Assign task
         </button>
-      </div>
+      </motion.div>
 
       <div className="flex gap-2 mb-4">
         <button onClick={() => setTab("all")}
@@ -122,7 +123,7 @@ function Tasks() {
       {!loading && !error && filtered.length === 0 && <p className="text-slate-400 text-sm">No tasks found.</p>}
 
       {!loading && filtered.length > 0 && (
-        <div className="glass-card overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="glass-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -152,7 +153,7 @@ function Tasks() {
               </tbody>
             </table>
           </div>
-        </div>
+        </motion.div>
       )}
 
       <AssignTaskModal show={showAssignModal} onClose={() => setShowAssignModal(false)} onAssigned={() => { setShowAssignModal(false); fetchData(); }} />

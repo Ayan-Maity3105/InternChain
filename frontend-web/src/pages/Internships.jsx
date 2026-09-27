@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import CreateInternshipModal from "../components/CreateInternshipModal";
 import { getInternships, getInternshipEnrollments } from "../api/internshipApi";
 import { getTasks } from "../api/taskApi";
+import { motion } from "framer-motion";
 
 function Internships() {
   const [internships, setInternships] = useState([]);
@@ -61,7 +62,11 @@ function Internships() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex justify-between items-center mb-6"
+      >
         <h1 className="text-2xl font-bold">Internships</h1>
         <button
           onClick={() => setShowCreateModal(true)}
@@ -69,7 +74,7 @@ function Internships() {
         >
           <Plus size={16} /> Create Internship
         </button>
-      </div>
+      </motion.div>
 
       {loading && <Spinner animation="border" />}
       {error && <Alert variant="danger">{error}</Alert>}
@@ -81,7 +86,7 @@ function Internships() {
       )}
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {internships.map((internship) => {
+        {internships.map((internship, idx) => {
           const s = stats[internship.id] || {};
           const badgeColor = {
             OPEN: "bg-amber-500/10 text-amber-400",
@@ -89,10 +94,16 @@ function Internships() {
             COMPLETED: "bg-slate-500/10 text-slate-400",
           }[internship.status];
           return (
-            <div
+            <motion.div
               key={internship.id}
-              onClick={() => navigate(`/dashboard/internships/${internship.id}`)}
-              className="glass-card p-5 cursor-pointer hover:border-white/20 hover:-translate-y-1 transition-all"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              whileHover={{ y: -4 }}
+              onClick={() =>
+                navigate(`/dashboard/internships/${internship.id}`)
+              }
+              className="glass-card p-5 cursor-pointer hover:border-white/20 transition-colors"
             >
               <div className="flex justify-between items-center mb-3">
                 <span className="pill bg-white/5 text-slate-300">
@@ -107,17 +118,20 @@ function Internships() {
               </div>
               <div className="flex justify-between text-sm mb-3">
                 <span className="text-slate-400">
-                  Interns: <b className="text-slate-100">{s.internCount ?? 0}</b>
+                  Interns:{" "}
+                  <b className="text-slate-100">{s.internCount ?? 0}</b>
                 </span>
                 <span className="text-slate-400">
                   Tasks: <b className="text-slate-100">{s.taskCount ?? 0}</b>
                 </span>
               </div>
               <div className="flex justify-between items-center pt-3 border-t border-white/5 text-xs">
-                <span className="text-slate-400">Ends {internship.endDate}</span>
+                <span className="text-slate-400">
+                  Ends {internship.endDate}
+                </span>
                 <span className="text-cyan-400 font-medium">Manage →</span>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
