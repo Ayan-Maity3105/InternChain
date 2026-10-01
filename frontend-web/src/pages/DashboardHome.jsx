@@ -129,7 +129,7 @@ function DashboardHome() {
               { icon: Briefcase, label: 'Create internship', onClick: () => setShowCreateInternship(true) },
               { icon: UserPlus, label: 'Add intern', onClick: () => setShowAddIntern(true) },
               { icon: CheckSquare, label: 'Assign task', onClick: () => setShowAssignTask(true) },
-              { icon: Award, label: 'Issue certificate', onClick: () => navigate('/dashboard/enrollments') },
+              { icon: Award, label: 'Issue certificate', onClick: () => navigate('/dashboard/certificates') },
             ].map((a) => (
               <button key={a.label} onClick={a.onClick} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition text-left">
                 <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center"><a.icon size={15} className="text-cyan-400" /></div>
