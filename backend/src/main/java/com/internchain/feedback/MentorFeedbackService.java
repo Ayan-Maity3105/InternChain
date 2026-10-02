@@ -49,7 +49,8 @@ public class MentorFeedbackService {
             throw new DuplicateResourceException("Mentor's feedback for this Enrollment already exists");
         }
 
-        if(enrollment.getStatus() != EnrollmentStatus.COMPLETED) {
+        if (enrollment.getStatus() != EnrollmentStatus.COMPLETED
+                && enrollment.getStatus() != EnrollmentStatus.CERTIFICATE_ISSUED) {
             throw new InvalidStateException("Cannot submit feedback for Enrollment that is not completed");
         }
 
