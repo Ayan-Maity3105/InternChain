@@ -81,7 +81,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<bool> hasValidToken() async {
     final token = await _storage.read(key: 'jwt_token');
-    return token != null;
+    if (token == null) return false;
+
+    final isExpired = JwtDecoder.isExpired(token);
+    if (isExpired) {
+      await logout(); // clear the stale token so we don't keep re-checking a dead one
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> logout() async {
+    await _storage.delete(key: 'jwt_token');
+    await _storage.delete(key: 'user_role');
+    state = AuthState(); // reset to initial
   }
 }
 

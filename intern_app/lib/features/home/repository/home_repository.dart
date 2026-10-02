@@ -10,41 +10,23 @@ class HomeRepository {
 
   HomeRepository(this._dio);
 
-  Future<HomeData> fetchHomeData() async {
-    // fetch current active logged in intern
+  Future<HomeData> fetchHomeData(int enrollmentId, int internshipId) async {
     final profileRes = await _dio.get('/intern/me');
     final profile = InternProfile.fromJson(profileRes.data);
 
-    // get enrollment, take the active one
-    final enrollmentResponse = await _dio.get('/enrollment/me');
-    final List<Enrollment> enrollments = (enrollmentResponse.data as List)
-        .map((enrollment) => Enrollment.fromJson(enrollment))
-        .toList();
+    final internshipRes = await _dio.get('/internship/$internshipId/detail');
+    final internship = InternshipDetail.fromJson(internshipRes.data);
 
-    final activeEnrollment = enrollments.firstWhere(
-      (enrollment) => enrollment.status == "ONGOING",
-      orElse: () => enrollments.first, // fallback if no ONGOING status exists
-    );
-
-    // get internship details from active enrollment
-    final internshipResponse = await _dio.get(
-      '/internship/${activeEnrollment.internshipId}/detail',
-    );
-
-    final internhsip = InternshipDetail.fromJson(internshipResponse.data);
-
-    final taskResponse = await _dio.get(
+    final summaryRes = await _dio.get(
       '/task/summary',
-      queryParameters: {'enrollmentId': activeEnrollment.id},
+      queryParameters: {'enrollmentId': enrollmentId},
     );
-
-    final taskSummary = TaskSummary.fromJson(taskResponse.data);
+    final taskSummary = TaskSummary.fromJson(summaryRes.data);
 
     return HomeData(
-      enrollment: activeEnrollment,
-      internshipDetail: internhsip,
+      internshipDetail: internship,
       taskSummary: taskSummary,
-      internProfile: profile,
+      internProfile: profile
     );
   }
 }

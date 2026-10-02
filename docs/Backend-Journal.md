@@ -617,3 +617,249 @@ non-COMPLETED rejection, score-range validation, cross-company rejection) and
 retrieval (Company and Intern own-vs-others access) all tested
 
 **Status:** ✅ Sprint 7 Complete
+
+### Sprint 8 Retrospective — PerformanceReport (AI Analytics) Module
+
+**Key decisions made**
+- Gemini chosen as the AI provider over Claude/OpenAI/Groq — primarily for its
+  generous free tier (critical for repeated testing during development) and strong
+  native structured-JSON output support (`responseMimeType: application/json`).
+- Three preconditions enforced before report generation: enrollment must be
+  `COMPLETED`, `MentorFeedback` must already exist for the enrollment, and no
+  existing report may already exist — checked in that order, matching the original
+  API planning document exactly.
+- `strengths`/`improvements` stored as serialized JSON strings (`@Lob` columns)
+  rather than separate relational tables — consistent with the ER doc's design
+  decision, since these are always read/written as a whole unit, never queried into
+  individually.
+- `AiAnalysisResult` built as a plain internal carrier class (not a DTO exposed over
+  the API) — the bridge between Gemini's raw parsed response and the entity's
+  stored representation, converting `List<String>` to serialized `String` on save
+  and back again on PDF generation.
+- PDF generation built as a shared, reusable utility (`PdfGeneratorUtil`) rather
+  than duplicated logic — anticipated reuse by the Certificate module ahead of time.
+
+**Concepts learned**
+- Gemini's response envelope requires a two-layer parse: the outer JSON wrapper
+  (`candidates → content → parts → text`) must be navigated with a generic
+  `JsonNode` before the inner string (the actual analysis JSON) can be parsed a
+  second time into a typed object.
+- `ObjectMapper` and `JsonNode` — Jackson's explicit, manual JSON handling tools,
+  used here for the first time after months of relying on Jackson's automatic
+  request/response serialization.
+- `RestTemplate` — Spring's HTTP client for outgoing calls to external APIs, the
+  first genuinely external (non-database) dependency in the whole backend.
+- `Enum.valueOf(String)` — converting AI-returned text into a Java enum constant,
+  along with the real risk that comes with it: an unexpected/malformed value from
+  the AI throws at runtime, a failure mode unique to working with non-deterministic
+  external output.
+- Text blocks (`"""..."""`) for building multi-line structured prompts cleanly.
+- `TypeReference` — Jackson's mechanism for preserving generic type information
+  (`List<String>`) that would otherwise be erased at runtime during deserialization.
+
+**Problems hit + how they were solved**
+- **Problem:** `ObjectMapper` failed to auto-inject into `AiAnalysisService`'s
+  constructor, despite Jackson working implicitly everywhere else in the app.
+  **Fix:** explicitly defined `ObjectMapper` as a `@Bean` in `RestTemplateConfig`
+  rather than relying on auto-configuration.
+- **Problem:** `PerformanceReportService`'s constructor was initially missing four
+  of its six required repository dependencies, and `category`/`strengths`/
+  `improvements` had type mismatches between the AI result (`String`/`List<String>`)
+  and the entity (`ReportCategory`/`String`) that needed explicit conversion.
+  **Fix:** added the missing constructor parameters; used `ReportCategory.valueOf()`
+  and `objectMapper.writeValueAsString()` for the conversions.
+- **Problem:** the PDF-generation helper method (`buildBulletList`) was called with
+  a raw `String` (the stored serialized JSON) where a `List<String>` was expected.
+  **Fix:** deserialized the stored strings back into lists via
+  `objectMapper.readValue(json, new TypeReference<List<String>>(){})` before
+  building the bullet-point HTML.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/reports/{enrollmentId}/generate | Company JWT | Trigger AI analysis and save a performance report |
+| GET | /api/reports/{enrollmentId} | Company or Intern JWT | Get report detail, dual-role ownership check |
+| GET | /api/reports | Company JWT | List all reports across the company's enrollments |
+| GET | /api/reports/{enrollmentId}/pdf | Company or Intern JWT | Generate and stream the report as a PDF, on demand |
+
+**Postman collection updated:** Yes — happy path with real Gemini-generated content,
+duplicate rejection, precondition failures (not COMPLETED, no feedback), cross-role
+and cross-company access, and PDF download verified as a valid file
+
+**Status:** ✅ Sprint 8 Complete
+
+### Sprint 9 Retrospective — Certificate Module
+
+**Key decisions made**
+- Certificate issuance built as a 7-step sequential flow (validate → assemble
+  snapshot → hash → blockchain write → QR generate → save → update enrollment
+  status), matching the original API planning document precisely.
+- Certificate data intentionally **snapshotted** at issuance time (intern name,
+  company name, internship title, domain, dates) rather than referencing live
+  records — so a certificate's content and hash remain stable and verifiable even
+  if the underlying Intern/Internship/Company records are later edited.
+- SHA-256 (deterministic, fast) used for the certificate hash, distinct from BCrypt
+  (used for passwords) — the certificate needs to be re-hashed and compared
+  consistently for verification, which BCrypt's random salting would make
+  impossible.
+- Web3j's low-level API (`FunctionEncoder`, raw `ethSendTransaction`/`ethCall`)
+  used to hand-write the contract wrapper class after the Web3j CLI and Maven
+  plugin both failed to generate one reliably in the local Windows environment —
+  a deliberate, informed substitution for the tool-generated equivalent.
+- `registerHashOnChain` made idempotent (checks `verifyHash` before writing) after
+  a real desync incident — this makes certificate issuance safely retryable if a
+  blockchain write succeeds but the subsequent database save fails.
+- `@Transactional` added to `issueCertificate` to guarantee the certificate save and
+  the enrollment status update either both succeed or both roll back together —
+  the one part of the 7-step flow that genuinely can be made atomic, since the
+  blockchain write sits outside JPA's transaction boundary entirely.
+- Certificate issuance intentionally has **no dependency on MentorFeedback or
+  PerformanceReport** — only requires the enrollment to be `COMPLETED`, matching
+  the original design: a certificate proves completion, independent of whether
+  optional review/analysis steps were ever performed.
+- `GET /api/enrollment/completed` added as a Company-facing "ready to issue" queue
+  — enrollments that are `COMPLETED` but have no certificate yet — filling a gap
+  identified directly from the original API planning document.
+
+**Concepts learned**
+- Ganache — a local, persistent (when using a named workspace rather than
+  Quickstart) blockchain for development, providing test accounts with fake ETH.
+- Solidity fundamentals — a minimal `mapping(string => bool)` contract for cheap
+  hash-existence checks, deployed via Remix IDE against a local Web3 provider.
+- Gas price/limit tuning — `DefaultGasProvider`'s conservative defaults were
+  insufficient for the local Ganache environment; explicit `StaticGasProvider`
+  values were required to avoid "exceeds block gas limit" failures.
+- The fundamental limitation of blockchain writes: they are irreversible, which
+  means any operation writing to both a blockchain and a database needs to be
+  designed for safe retry (idempotency) rather than relying on rollback, since the
+  blockchain portion cannot be undone once committed.
+- `@Lob` reinforced as mandatory for any text field that may exceed 255 characters
+  (Base64-encoded QR images in this case) — the same class of bug as
+  PerformanceReport's `strengths`/`improvements`, caught via a live
+  `Data truncation` MySQL error rather than in review this time.
+- Data URIs (`data:image/png;base64,...`) for embedding images directly in
+  generated HTML for PDF rendering, without needing separate file storage.
+
+**Problems hit + how they were solved**
+- **Problem:** blockchain transactions failed with "exceeds block gas limit" using
+  `DefaultGasProvider`.
+  **Fix:** switched to `StaticGasProvider` with explicit, tuned gas price/limit
+  values matching Ganache's actual configuration.
+- **Problem:** `qrCodeBase64` (and `qr_code_base64` in MySQL) truncated the QR
+  image data, since the entity was missing `@Lob` and/or the column had already
+  been created as `VARCHAR(255)` before the annotation was added — `ddl-auto=update`
+  does not retroactively widen existing columns.
+  **Fix:** added `@Lob`; manually ran `ALTER TABLE certificates MODIFY COLUMN
+  qr_code_base64 LONGTEXT` to fix the already-created column.
+- **Problem (the most significant of this sprint):** a blockchain hash was
+  successfully registered on Ganache, but the subsequent database save failed (due
+  to the truncation bug above) — leaving the system in a desynced state where the
+  blockchain considered the hash "already registered" but no corresponding
+  Certificate record existed in MySQL, causing a retry to fail with "Hash already
+  registered."
+  **Fix:** made `registerHashOnChain` idempotent by checking `verifyHash` first and
+  skipping re-registration if already present; added `@Transactional` to harden the
+  database portion of the flow. Documented as a known class of failure mode
+  inherent to coordinating a blockchain write with a database save across two
+  systems that don't share a transactional boundary.
+- **Problem:** Web3j's CLI tool (`curl | sh` installer, and separately the
+  `web3j-maven-plugin`) both failed on this Windows environment — the CLI due to
+  installer/PATH issues, the Maven plugin due to a `releases.json` internal
+  resource-loading bug.
+  **Fix:** hand-wrote the contract wrapper class directly using Web3j's lower-level
+  `FunctionEncoder`/`Transaction` API, replicating what the generator would have
+  produced automatically.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | /api/certificate/{enrollmentId}/issue | Company JWT | 7-step atomic certificate issuance |
+| GET | /api/certificate/{enrollmentId} | Company or Intern JWT | Get certificate detail, dual-role ownership check |
+| GET | /api/certificate | Company JWT | List all certificates issued by the company |
+| GET | /api/certificate/me | Intern JWT | List the intern's own issued certificates |
+| GET | /api/certificate/{enrollmentId}/pdf | Company or Intern JWT | Generate and stream the certificate as a PDF with embedded QR |
+| GET | /api/enrollment/completed | Company JWT | List COMPLETED enrollments with no certificate yet |
+
+**Postman collection updated:** Yes — full issuance flow with real blockchain
+transactions, precondition failures (not COMPLETED, duplicate), the gas-limit and
+truncation bugs and their fixes verified, listing endpoints, and PDF download
+
+**Status:** ✅ Sprint 9 Complete
+
+### Sprint 10 Retrospective — AuditLog & Certificate Verification Module
+
+**Key decisions made**
+- Certificate verification (`GET /api/certificate/verify`) built as a genuinely
+  public endpoint — no JWT required — since a certificate's whole purpose is to be
+  independently verifiable by anyone (an employer, a third party), not just logged-in
+  platform users. Added explicitly to `SecurityConfig`'s `permitAll()` list.
+- Every verification attempt is logged regardless of outcome — `SUCCESS`,
+  `FAILED` (hash not found on-chain at all), or `MISMATCH` (hash found on-chain but
+  no matching database record) — matching the ER doc's stated design.
+- `certificateId` kept nullable on `AuditLog` — the one deliberately optional
+  foreign key in the entire schema, since a failed/forged scan has no real
+  certificate to reference, but the attempt itself is still worth recording.
+- Deliberately scoped `GET /api/audit-logs` (Company-facing) to only show logs
+  traceable back to the company's own certificates via the Internship → Enrollment
+  → Certificate chain — explicitly acknowledging that `FAILED` scans (hashes with
+  no blockchain record at all) cannot be attributed to any company, since a
+  fabricated hash carries no identifying metadata by design. This is a fundamental
+  property of hash-based verification, not a gap in the AuditLog design.
+- Decided against building a backend `/logout` endpoint — the system's stateless
+  JWT authentication holds no server-side session to invalidate, so logout is
+  handled entirely client-side by discarding the stored token. Documented as a
+  deliberate architectural consequence, not a missing feature.
+- JWT expiration extended to 30 days (from a short default) as a deliberate,
+  reasoned trade-off given the project's risk profile — refresh token rotation
+  identified as the production-correct pattern but explicitly scoped out given
+  timeline constraints, favoring a complete, tested long-lived-token implementation
+  over a rushed or partial refresh-token system.
+
+**Concepts learned**
+- `HttpServletRequest` — used directly (not via `@RequestBody`/`@PathVariable`) to
+  read request-level metadata (`getRemoteAddr()`, `getHeader("User-Agent")`) that
+  isn't part of any application-level DTO.
+- The distinction between attributable and non-attributable failure data — a
+  `MISMATCH` (real hash, missing DB record) is traceable and recoverable; a
+  `FAILED` scan (a hash that never existed on-chain) fundamentally cannot be traced
+  to any owner, since hashes carry no embedded metadata.
+- Reinforced the `.flatMap()` vs `.map()` distinction once more, this time
+  traversing a five-entity-deep chain (Company → Internship → Enrollment →
+  Certificate → AuditLog) — the deepest ownership chain in the whole backend.
+- Stateless JWT authentication's implication for logout: since no server-side
+  session exists to revoke, "logout" is purely a client-side concern.
+
+**Problems hit + how they were solved**
+- **Problem:** the initial `getAuditLogs` implementation used `.map()` on a
+  one-to-many relationship (one certificate to many audit logs), producing a
+  `List<List<AuditLog>>` that didn't match its declared `List<AuditLog>` return
+  type.
+  **Fix:** replaced with `.flatMap()`, consistent with every other one-to-many
+  chain traversal built earlier in the project.
+- **Problem:** the endpoint initially returned the raw `AuditLog` entity directly,
+  breaking the project-wide convention of never exposing entities over the API.
+  **Fix:** introduced `AuditLogResponse` DTO and mapped to it before returning.
+- **Problem:** identified (not fixed, deliberately) that `FAILED` verification
+  attempts can never be attributed to a specific company, since a forged hash has
+  no relationship to any real certificate or company.
+  **Resolution:** documented as an intentional, fundamental scope boundary rather
+  than pursued as a bug — added `hash` as a raw field on `AuditLog` so at least the
+  scanned value is preserved for `MISMATCH` cases, which *are* traceable in
+  principle.
+
+**Endpoints delivered**
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /api/certificate/verify?hash= | None (public) | Verify a certificate via blockchain + DB check, logs every attempt |
+| GET | /api/audit-logs | Company JWT | List scan attempts for the company's own certificates |
+
+**Postman collection updated:** Yes — verification with a real issued certificate's
+hash (SUCCESS), a fabricated hash (FAILED), audit log listing confirming both
+scenarios were recorded correctly, and the public endpoint tested without any
+Authorization header to confirm it's genuinely unauthenticated
+
+**Status:** ✅ Sprint 10 Complete — all 9 ER-doc entities now have complete,
+tested backend implementations
