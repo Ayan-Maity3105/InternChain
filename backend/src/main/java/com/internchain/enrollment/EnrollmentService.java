@@ -152,7 +152,7 @@ public class EnrollmentService {
         List<InternshipEnrollment> enrollments = internshipEnrollmentRepository.findByInternId(intern.getId());
 
         return enrollments.stream()
-                .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.ONGOING)
+//                .filter(enrollment -> enrollment.getStatus() == EnrollmentStatus.ONGOING)
                 .map(enrollment -> new EnrollmentResponse(
                         enrollment.getId(),
                         enrollment.getInternId(),
