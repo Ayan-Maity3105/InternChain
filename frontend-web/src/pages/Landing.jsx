@@ -26,7 +26,7 @@ function Landing() {
         {/* Navbar */}
         <nav className="flex items-center justify-between px-6 lg:px-16 py-5 sticky top-0 bg-bg0/80 backdrop-blur border-b border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <img src="/logo.png" alt="InternChain" className="w-9 h-9 rounded-lg" />
+            <img src="src\assets\logo.png" alt="InternChain" className="w-25 h-12 rounded-lg" />
             <span className="font-heading font-bold text-lg">InternChain</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm text-slate-400">

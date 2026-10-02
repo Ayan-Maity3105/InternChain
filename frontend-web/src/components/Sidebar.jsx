@@ -35,7 +35,7 @@ function SidebarContent({ onLinkClick }) {
   return (
     <>
       <div className="flex items-center gap-2 px-2 pb-4 mb-4 border-b border-white/[0.06]">
-        <img src="/logo.png" alt="InternChain" className="w-8 h-8 rounded-lg" />
+        <img src="src\assets\logo.png" alt="InternChain" className="w-15 h-12 rounded-lg" />
         <span className="font-heading font-bold text-lg">InternChain</span>
       </div>
 
