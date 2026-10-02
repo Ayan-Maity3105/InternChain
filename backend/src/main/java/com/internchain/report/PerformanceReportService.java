@@ -80,7 +80,7 @@ public class PerformanceReportService {
             throw new ResourceNotFoundException("Internship Enrollment not found");
         }
 
-        if (enrollment.getStatus() != EnrollmentStatus.COMPLETED) {
+        if ((enrollment.getStatus() != EnrollmentStatus.COMPLETED) && (enrollment.getStatus() != EnrollmentStatus.CERTIFICATE_ISSUED)) {
             throw new InvalidStateException("Cannot generate report for Enrollment that is not completed yet.");
         }
 
