@@ -4,6 +4,7 @@ import {
   LayoutDashboard, Briefcase, Users, ArrowLeftRight,
   CheckSquare, MessageSquare, Sparkles, ShieldCheck, Menu, X
 } from 'lucide-react'
+import Logo from './Logo'
 
 const groups = [
   {
@@ -78,7 +79,7 @@ function Sidebar() {
       {/* Mobile top bar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-bg0/95 backdrop-blur border-b border-white/[0.06]">
         <div className="flex items-center gap-2">
-          <img src="/logo.png" alt="InternChain" className="w-7 h-7 rounded-lg" />
+          <Logo size={36} textClass="text-lg" />
           <span className="font-heading font-bold">InternChain</span>
         </div>
         <button onClick={() => setOpen(true)} className="p-2 rounded-lg hover:bg-white/5">
