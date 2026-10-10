@@ -36,8 +36,7 @@ function SidebarContent({ onLinkClick }) {
   return (
     <>
       <div className="flex items-center gap-2 px-2 pb-4 mb-4 border-b border-white/[0.06]">
-        <img src="src\assets\logo.png" alt="InternChain" className="w-15 h-12 rounded-lg" />
-        <span className="font-heading font-bold text-lg">InternChain</span>
+        <Logo size={36} textClass="text-lg" />
       </div>
 
       {groups.map((group) => (
@@ -80,7 +79,6 @@ function Sidebar() {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-bg0/95 backdrop-blur border-b border-white/[0.06]">
         <div className="flex items-center gap-2">
           <Logo size={36} textClass="text-lg" />
-          <span className="font-heading font-bold">InternChain</span>
         </div>
         <button onClick={() => setOpen(true)} className="p-2 rounded-lg hover:bg-white/5">
           <Menu size={20} />
