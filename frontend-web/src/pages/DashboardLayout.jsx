@@ -9,7 +9,7 @@ function DashboardLayout() {
       <NodesBackground />
       <div className="relative z-10 flex">
         <Sidebar />
-        <div className="flex-1 lg:ml-60">
+        <div className="flex-1 min-w-0 lg:ml-60">
           <Topbar />
           <div className="p-4 lg:p-6">
             <Outlet />
