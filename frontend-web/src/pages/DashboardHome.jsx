@@ -42,6 +42,7 @@ function DashboardHome() {
   const [showCreateInternship, setShowCreateInternship] = useState(false)
   const [showAddIntern, setShowAddIntern] = useState(false)
   const [showAssignTask, setShowAssignTask] = useState(false)
+  const openCount = internships.filter((i) => i.status === "OPEN").length
 
   useEffect(() => { fetchData() }, [])
 
@@ -94,7 +95,7 @@ function DashboardHome() {
       </motion.div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <StatCard icon={Briefcase} index={1} value={internships.length} label={`Internships · ${activeInternships} active`} badge="+12%" badgeColor="bg-emerald-500/10 text-emerald-400" accentFrom="from-violet-500" accentTo="to-purple-600" />
+        <StatCard icon={Briefcase} index={1} value={internships.length} label={`Internships · ${activeInternships} active`} badge={openCount ? `${openCount} open` : undefined} badgeColor="bg-emerald-500/10 text-emerald-400" accentFrom="from-violet-500" accentTo="to-purple-600" />
         <StatCard icon={Users} index={2} value={interns.length} label="Active Interns" accentFrom="from-cyan-500" accentTo="to-blue-600" />
         <StatCard icon={CheckSquare} index={3} value={tasks.length} label={`Tasks · ${completedTasks} done`} badgeColor="bg-amber-500/10 text-amber-400" badge={tasks.length ? `${Math.round(completedTasks / tasks.length * 100)}%` : '0%'} accentFrom="from-amber-500" accentTo="to-orange-600" />
         <StatCard icon={Award} index={4} value={certCount} label="Certificates" badge="On-Chain" badgeColor="bg-emerald-500/10 text-emerald-400" accentFrom="from-emerald-500" accentTo="to-teal-600" />
