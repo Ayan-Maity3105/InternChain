@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Briefcase, Users, ArrowLeftRight,
-  CheckSquare, MessageSquare, Sparkles, ShieldCheck, Menu, X
+  CheckSquare, MessageSquare, Sparkles, ShieldCheck, Menu, X,
+  Activity, Link2
 } from 'lucide-react'
 import Logo from './Logo'
 
@@ -20,6 +21,7 @@ const groups = [
   {
     label: 'Insights',
     links: [
+      { to: '/dashboard/insights', label: 'Analytics', icon: Activity },
       { to: '/dashboard/feedback', label: 'Feedback', icon: MessageSquare },
       { to: '/dashboard/reports', label: 'AI Reports', icon: Sparkles },
     ]
@@ -28,6 +30,7 @@ const groups = [
     label: 'Verification',
     links: [
       { to: '/dashboard/certificates', label: 'Certificates', icon: ShieldCheck },
+      { to: '/dashboard/ledger', label: 'Ledger', icon: Link2 },
     ]
   }
 ]
