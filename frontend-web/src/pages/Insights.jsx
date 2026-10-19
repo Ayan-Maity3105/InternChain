@@ -9,6 +9,8 @@ import { getInterns } from "../api/internApi";
 import { getTasks } from "../api/taskApi";
 import { getAllReports } from "../api/reportApi";
 import { getAllCertificates } from "../api/certificateApi";
+import SkillHeatmap from "../components/insights/SkillHeatmap";
+import { getFeedback } from "../api/feedbackApi";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 14 },
@@ -30,8 +32,16 @@ const podiumStyle = {
 
 function Kpi({ icon: Icon, label, value, suffix = "", grad, index }) {
   return (
-    <motion.div variants={fadeUp} initial="hidden" animate="show" custom={index} className="glass-card p-4">
-      <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${grad} flex items-center justify-center mb-3`}>
+    <motion.div
+      variants={fadeUp}
+      initial="hidden"
+      animate="show"
+      custom={index}
+      className="glass-card p-4"
+    >
+      <div
+        className={`w-9 h-9 rounded-xl bg-gradient-to-br ${grad} flex items-center justify-center mb-3`}
+      >
         <Icon size={16} className="text-white" />
       </div>
       <div className="text-2xl font-bold">
@@ -77,15 +87,18 @@ function Insights() {
     setLoading(true);
     setError("");
     try {
-      const [insRes, internsRes, tasksRes, reportsRes, certsRes] = await Promise.all([
-        getInternships(),
-        getInterns(),
-        getTasks(),
-        getAllReports().catch(() => ({ data: [] })),
-        getAllCertificates().catch(() => ({ data: [] })),
-      ]);
+      const [insRes, internsRes, tasksRes, reportsRes, certsRes] =
+        await Promise.all([
+          getInternships(),
+          getInterns(),
+          getTasks(),
+          getAllReports().catch(() => ({ data: [] })),
+          getAllCertificates().catch(() => ({ data: [] })),
+        ]);
       const enrollmentResults = await Promise.all(
-        insRes.data.map((i) => getInternshipEnrollments(i.id).catch(() => ({ data: [] })))
+        insRes.data.map((i) =>
+          getInternshipEnrollments(i.id).catch(() => ({ data: [] })),
+        ),
       );
 
       const internMap = {};
@@ -101,12 +114,32 @@ function Insights() {
             ...en,
             internshipId: ins.id,
             internshipTitle: ins.title,
-            internName: internMap[en.internId]?.name || `Intern #${en.internId}`,
+            internName:
+              internMap[en.internId]?.name || `Intern #${en.internId}`,
           };
           enrollments.push(rec);
           enrollmentMap[en.id] = rec;
         });
       });
+
+      const completed = enrollments.filter(
+        (e) => e.status === "COMPLETED" || e.status === "CERTIFICATE_ISSUED",
+      );
+      const feedbackResults = await Promise.all(
+        completed.map((e) =>
+          getFeedback(e.id)
+            .then((r) => r.data)
+            .catch(() => null),
+        ),
+      );
+      const feedbackRows = completed
+        .map((e, i) => ({
+          enrollmentId: e.id,
+          internName: e.internName,
+          internshipTitle: e.internshipTitle,
+          feedback: feedbackResults[i],
+        }))
+        .filter((r) => r.feedback);
 
       setRaw({
         tasks: tasksRes.data,
@@ -114,6 +147,7 @@ function Insights() {
         certs: certsRes.data,
         enrollments,
         enrollmentMap,
+        feedbackRows,
       });
     } catch {
       setError("Failed to load insights.");
@@ -129,15 +163,33 @@ function Insights() {
 
     const enrolled = enrollments.length;
     const completed = enrollments.filter(
-      (e) => e.status === "COMPLETED" || e.status === "CERTIFICATE_ISSUED"
+      (e) => e.status === "COMPLETED" || e.status === "CERTIFICATE_ISSUED",
     ).length;
-    const terminated = enrollments.filter((e) => e.status === "TERMINATED").length;
+    const terminated = enrollments.filter(
+      (e) => e.status === "TERMINATED",
+    ).length;
 
     const pipeline = [
-      { label: "Enrolled", value: enrolled, grad: "from-violet-500 to-purple-600" },
-      { label: "Completed", value: completed, grad: "from-cyan-500 to-blue-600" },
-      { label: "Report generated", value: reports.length, grad: "from-amber-500 to-orange-600" },
-      { label: "Certificate issued", value: certs.length, grad: "from-emerald-500 to-teal-600" },
+      {
+        label: "Enrolled",
+        value: enrolled,
+        grad: "from-violet-500 to-purple-600",
+      },
+      {
+        label: "Completed",
+        value: completed,
+        grad: "from-cyan-500 to-blue-600",
+      },
+      {
+        label: "Report generated",
+        value: reports.length,
+        grad: "from-amber-500 to-orange-600",
+      },
+      {
+        label: "Certificate issued",
+        value: certs.length,
+        grad: "from-emerald-500 to-teal-600",
+      },
     ];
 
     const taskData = TASK_META.map((m) => ({
@@ -150,8 +202,12 @@ function Insights() {
       .filter((t) => t.status !== "COMPLETED" && t.dueDate && t.dueDate < today)
       .map((t) => ({
         ...t,
-        internName: enrollmentMap[t.enrollmentId]?.internName || `Enrollment #${t.enrollmentId}`,
-        daysOverdue: Math.floor((new Date(today) - new Date(t.dueDate)) / 86400000),
+        internName:
+          enrollmentMap[t.enrollmentId]?.internName ||
+          `Enrollment #${t.enrollmentId}`,
+        daysOverdue: Math.floor(
+          (new Date(today) - new Date(t.dueDate)) / 86400000,
+        ),
       }))
       .sort((a, b) => b.daysOverdue - a.daysOverdue);
 
@@ -160,7 +216,10 @@ function Insights() {
       const en = enrollmentMap[r.enrollmentId];
       if (!en) return;
       if (!byInternship[en.internshipId]) {
-        byInternship[en.internshipId] = { title: en.internshipTitle, scores: [] };
+        byInternship[en.internshipId] = {
+          title: en.internshipTitle,
+          scores: [],
+        };
       }
       byInternship[en.internshipId].scores.push(r.readinessScore);
     });
@@ -175,15 +234,21 @@ function Insights() {
     const ranked = reports
       .map((r) => ({
         ...r,
-        internName: enrollmentMap[r.enrollmentId]?.internName || `Enrollment #${r.enrollmentId}`,
+        internName:
+          enrollmentMap[r.enrollmentId]?.internName ||
+          `Enrollment #${r.enrollmentId}`,
         internshipTitle: enrollmentMap[r.enrollmentId]?.internshipTitle || "—",
       }))
       .sort((a, b) => b.readinessScore - a.readinessScore);
 
     const avgReadiness = reports.length
-      ? Math.round(reports.reduce((s, r) => s + r.readinessScore, 0) / reports.length)
+      ? Math.round(
+          reports.reduce((s, r) => s + r.readinessScore, 0) / reports.length,
+        )
       : null;
-    const completionRate = enrolled ? Math.round((completed / enrolled) * 100) : null;
+    const completionRate = enrolled
+      ? Math.round((completed / enrolled) * 100)
+      : null;
 
     return {
       enrolled,
@@ -214,7 +279,11 @@ function Insights() {
 
   return (
     <div>
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="mb-6"
+      >
         <h1 className="text-xl sm:text-2xl font-bold">Insights</h1>
         <p className="text-sm text-slate-400 mt-1">
           Computed live from your enrollments, tasks, reports and certificates.
@@ -222,10 +291,35 @@ function Insights() {
       </motion.div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <Kpi icon={Layers} label="Enrollments" value={stats.enrolled} grad="from-violet-500 to-purple-600" index={0} />
-        <Kpi icon={CheckCircle2} label="Completion rate" value={stats.completionRate} suffix="%" grad="from-cyan-500 to-blue-600" index={1} />
-        <Kpi icon={Gauge} label="Avg readiness score" value={stats.avgReadiness} grad="from-emerald-500 to-teal-600" index={2} />
-        <Kpi icon={AlarmClock} label="Overdue tasks" value={stats.overdue.length} grad="from-red-500 to-rose-600" index={3} />
+        <Kpi
+          icon={Layers}
+          label="Enrollments"
+          value={stats.enrolled}
+          grad="from-violet-500 to-purple-600"
+          index={0}
+        />
+        <Kpi
+          icon={CheckCircle2}
+          label="Completion rate"
+          value={stats.completionRate}
+          suffix="%"
+          grad="from-cyan-500 to-blue-600"
+          index={1}
+        />
+        <Kpi
+          icon={Gauge}
+          label="Avg readiness score"
+          value={stats.avgReadiness}
+          grad="from-emerald-500 to-teal-600"
+          index={2}
+        />
+        <Kpi
+          icon={AlarmClock}
+          label="Overdue tasks"
+          value={stats.overdue.length}
+          grad="from-red-500 to-rose-600"
+          index={3}
+        />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4 mb-4">
@@ -252,15 +346,22 @@ function Insights() {
                         className={`h-full rounded-full bg-gradient-to-r ${s.grad}`}
                         initial={{ width: 0 }}
                         animate={{ width: `${pct}%` }}
-                        transition={{ duration: 0.9, delay: 0.2 + i * 0.12, ease: "easeOut" }}
+                        transition={{
+                          duration: 0.9,
+                          delay: 0.2 + i * 0.12,
+                          ease: "easeOut",
+                        }}
                       />
                     </div>
                   </div>
                 );
               })}
               <p className="text-xs text-slate-500">
-                Reports and certificates are independent steps, so each bar is measured against total enrollments.
-                {stats.terminated > 0 ? ` ${stats.terminated} enrollment(s) terminated.` : ""}
+                Reports and certificates are independent steps, so each bar is
+                measured against total enrollments.
+                {stats.terminated > 0
+                  ? ` ${stats.terminated} enrollment(s) terminated.`
+                  : ""}
               </p>
             </div>
           )}
@@ -307,8 +408,14 @@ function Insights() {
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 mt-3">
                 {stats.taskData.map((d) => (
-                  <div key={d.key} className="flex items-center gap-2 text-xs text-slate-300">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
+                  <div
+                    key={d.key}
+                    className="flex items-center gap-2 text-xs text-slate-300"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ background: d.color }}
+                    />
                     {d.label} <span className="text-slate-500">{d.value}</span>
                   </div>
                 ))}
@@ -321,7 +428,9 @@ function Insights() {
       <div className="grid lg:grid-cols-2 gap-4 mb-4">
         {/* Avg readiness per internship */}
         <Card index={6}>
-          <h2 className="text-base font-semibold mb-4">Average readiness by internship</h2>
+          <h2 className="text-base font-semibold mb-4">
+            Average readiness by internship
+          </h2>
           {stats.internshipScores.length === 0 ? (
             <p className="text-sm text-slate-400">No reports generated yet.</p>
           ) : (
@@ -339,7 +448,11 @@ function Insights() {
                       className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400"
                       initial={{ width: 0 }}
                       animate={{ width: `${x.avg}%` }}
-                      transition={{ duration: 0.9, delay: 0.2 + i * 0.1, ease: "easeOut" }}
+                      transition={{
+                        duration: 0.9,
+                        delay: 0.2 + i * 0.1,
+                        ease: "easeOut",
+                      }}
                     />
                   </div>
                 </div>
@@ -361,14 +474,22 @@ function Insights() {
                   className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.06] last:border-0"
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-medium truncate">{t.title}</div>
-                    <div className="text-xs text-slate-400 truncate">{t.internName}</div>
+                    <div className="text-sm font-medium truncate">
+                      {t.title}
+                    </div>
+                    <div className="text-xs text-slate-400 truncate">
+                      {t.internName}
+                    </div>
                   </div>
-                  <span className="pill bg-red-500/10 text-red-400 shrink-0">{t.daysOverdue}d overdue</span>
+                  <span className="pill bg-red-500/10 text-red-400 shrink-0">
+                    {t.daysOverdue}d overdue
+                  </span>
                 </div>
               ))}
               {stats.overdue.length > 5 && (
-                <p className="text-xs text-slate-500 mt-2">+{stats.overdue.length - 5} more</p>
+                <p className="text-xs text-slate-500 mt-2">
+                  +{stats.overdue.length - 5} more
+                </p>
               )}
             </>
           )}
@@ -382,7 +503,9 @@ function Insights() {
           <h2 className="text-base font-semibold">Top performers</h2>
         </div>
         {top.length === 0 ? (
-          <p className="text-sm text-slate-400">Generate reports to see the leaderboard.</p>
+          <p className="text-sm text-slate-400">
+            Generate reports to see the leaderboard.
+          </p>
         ) : (
           <>
             <div className="flex items-end justify-center gap-3 sm:gap-6 pt-4">
@@ -394,22 +517,39 @@ function Insights() {
                     key={r.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: rank === 1 ? 0.5 : rank === 2 ? 0.35 : 0.2 }}
-                    onClick={() => setSelected({ enrollmentId: r.enrollmentId, internName: r.internName })}
+                    transition={{
+                      delay: rank === 1 ? 0.5 : rank === 2 ? 0.35 : 0.2,
+                    }}
+                    onClick={() =>
+                      setSelected({
+                        enrollmentId: r.enrollmentId,
+                        internName: r.internName,
+                      })
+                    }
                     className="flex flex-col items-center w-24 sm:w-32 group"
                   >
                     <div className="w-12 h-12 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center font-bold mb-2 group-hover:scale-110 transition">
                       {r.internName?.charAt(0).toUpperCase()}
                     </div>
-                    <div className="text-sm font-semibold truncate w-full text-center">{r.internName}</div>
-                    <div className="text-xs text-slate-400 mb-2 truncate w-full text-center">{r.internshipTitle}</div>
+                    <div className="text-sm font-semibold truncate w-full text-center">
+                      {r.internName}
+                    </div>
+                    <div className="text-xs text-slate-400 mb-2 truncate w-full text-center">
+                      {r.internshipTitle}
+                    </div>
                     <motion.div
                       initial={{ height: 0 }}
                       animate={{ height: p.height }}
-                      transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
+                      transition={{
+                        duration: 0.8,
+                        delay: 0.3,
+                        ease: "easeOut",
+                      }}
                       className={`w-full rounded-t-xl bg-gradient-to-b ${p.grad} flex flex-col items-center pt-2 overflow-hidden`}
                     >
-                      <div className="text-[10px] font-bold text-black/70">{p.label}</div>
+                      <div className="text-[10px] font-bold text-black/70">
+                        {p.label}
+                      </div>
                       <div className="text-xl font-bold text-black/80">
                         <AnimatedNumber value={r.readinessScore} />
                       </div>
@@ -419,13 +559,30 @@ function Insights() {
               })}
             </div>
             <p className="text-center text-xs text-slate-500 mt-4">
-              Click a performer to see their skill radar and compare with another intern.
+              Click a performer to see their skill radar and compare with
+              another intern.
             </p>
           </>
         )}
       </Card>
 
-      <RadarCompareModal primary={selected} candidates={stats.ranked} onClose={() => setSelected(null)} />
+      <Card index={9} className="mt-4">
+        <SkillHeatmap
+          rows={raw.feedbackRows}
+          onSelect={(row) =>
+            setSelected({
+              enrollmentId: row.enrollmentId,
+              internName: row.internName,
+            })
+          }
+        />
+      </Card>
+
+      <RadarCompareModal
+        primary={selected}
+        candidates={raw.feedbackRows}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 }
