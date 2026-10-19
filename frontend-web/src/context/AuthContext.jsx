@@ -19,7 +19,6 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = async (loginData) => {
-    // loginData = { token, role } from /auth/login
     localStorage.setItem('token', loginData.token)
     setToken(loginData.token)
 
@@ -28,6 +27,11 @@ export function AuthProvider({ children }) {
       localStorage.setItem('company', JSON.stringify(profileRes.data))
       setCompany(profileRes.data)
     }
+  }
+
+  const updateCompany = (data) => {
+    localStorage.setItem('company', JSON.stringify(data))
+    setCompany(data)
   }
 
   const logout = () => {
@@ -40,7 +44,7 @@ export function AuthProvider({ children }) {
   const isAuthenticated = !!token
 
   return (
-    <AuthContext.Provider value={{ company, token, isAuthenticated, loading, login, logout }}>
+    <AuthContext.Provider value={{ company, token, isAuthenticated, loading, login, logout, updateCompany }}>
       {children}
     </AuthContext.Provider>
   )

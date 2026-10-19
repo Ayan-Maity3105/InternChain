@@ -18,6 +18,7 @@ import AllCertificates from "./pages/AllCertificates";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Insights from "./pages/Insights";
 import Ledger from "./pages/Ledger";
+import Profile from "./pages/Profile";
 
 function App() {
   return (
@@ -57,6 +58,8 @@ function App() {
 
           <Route path="insights" element={<Insights />} />
           <Route path="ledger" element={<Ledger />} />
+
+          <Route path="profile" element={<Profile />} />
         </Route>
       </Routes>
     </BrowserRouter>
