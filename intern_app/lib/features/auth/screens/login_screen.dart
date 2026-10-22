@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intern_app/features/enrollment/screens/enrollment_selection_screen.dart';
 import 'package:intern_app/features/home/screens/home_screen.dart';
+import 'package:intern_app/shared/widgets/gradient_button.dart';
 import 'package:intern_app/shared/widgets/main_nav_shell.dart';
+import 'package:intern_app/shared/widgets/particle_background.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../providers/auth_provider.dart';
@@ -42,7 +44,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           MaterialPageRoute(builder: (_) => const SetPasswordScreen()),
         );
       } else if (next.status == AuthStatus.authenticated) {
-        Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const EnrollmentSelectionScreen()), (route) => false);
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const EnrollmentSelectionScreen()),
+          (route) => false,
+        );
       }
     });
 
@@ -66,11 +72,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: [
                       // Adding top padding padding safety if viewport completely shrinks
                       const SizedBox(height: 24),
-                      Image.asset('assets/images/logo.png', width: 72, height: 72),
+                      Image.asset(
+                        'assets/images/logo.png',
+                        width: 72,
+                        height: 72,
+                      ),
                       const SizedBox(height: 24),
                       Text('Welcome back', style: AppTextStyles.h1),
                       const SizedBox(height: 4),
-                      Text('Sign in to your account', style: AppTextStyles.bodyMedium),
+                      Text(
+                        'Sign in to your account',
+                        style: AppTextStyles.bodyMedium,
+                      ),
                       const SizedBox(height: 32),
 
                       Text('EMAIL', style: AppTextStyles.label),
@@ -79,7 +92,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         style: AppTextStyles.bodyLarge,
-                        decoration: const InputDecoration(hintText: 'you@mail.com'),
+                        decoration: const InputDecoration(
+                          hintText: 'you@mail.com',
+                        ),
                       ),
                       const SizedBox(height: 20),
 
@@ -93,10 +108,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           hintText: '••••••••',
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
                               color: AppColors.textMuted,
                             ),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                           ),
                         ),
                       ),
@@ -105,26 +124,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 12),
                         Text(
                           authState.errorMessage ?? '',
-                          style: AppTextStyles.bodySmall.copyWith(color: AppColors.scarletRush),
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.scarletRush,
+                          ),
                         ),
                       ],
 
                       const SizedBox(height: 28),
                       SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton(
+                        child: GradientButton(
+                          label: 'Login',
+                          loading: authState.status == AuthStatus.loading,
                           onPressed: authState.status == AuthStatus.loading
                               ? null
-                              : () => ref.read(authProvider.notifier).login(
-                            _emailController.text.trim(),
-                            _passwordController.text,
-                          ),
-                          child: authState.status == AuthStatus.loading
-                              ? const SizedBox(
-                            height: 20, width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                              : const Text('Login'),
+                              : () => ref
+                                    .read(authProvider.notifier)
+                                    .login(
+                                      _emailController.text.trim(),
+                                      _passwordController.text,
+                                    ),
                         ),
                       ),
                       const SizedBox(height: 16),

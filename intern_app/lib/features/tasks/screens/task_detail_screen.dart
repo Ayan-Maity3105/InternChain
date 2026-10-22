@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intern_app/shared/widgets/gradient_button.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -124,19 +125,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   }
 
   Widget _buildActionButton(TaskStatus status) {
-    // Matches backend's state machine: PENDING -> IN_PROGRESS -> SUBMITTED (terminal for intern)
     switch (status) {
       case TaskStatus.pending:
         return SizedBox(
           width: double.infinity,
-          child: ElevatedButton(
+          child: GradientButton(
+            label: 'Start task',
+            loading: _updating,
             onPressed: _updating ? null : () => _advanceStatus(TaskStatus.inProgress),
-            child: _updating
-                ? const SizedBox(
-              height: 20, width: 20,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            )
-                : const Text('Start task'),
           ),
         );
 
@@ -145,15 +141,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           children: [
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.amberFlame),
+              child: GradientButton(
+                label: 'Submit task',
+                loading: _updating,
                 onPressed: _updating ? null : () => _advanceStatus(TaskStatus.submitted),
-                child: _updating
-                    ? const SizedBox(
-                  height: 20, width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                )
-                    : const Text('Submit task'),
               ),
             ),
             const SizedBox(height: 8),

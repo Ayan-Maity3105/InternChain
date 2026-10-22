@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intern_app/shared/widgets/gradient_button.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import '../../../core/theme/app_colors.dart';
@@ -108,16 +109,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         const SizedBox(height: 28),
         SizedBox(
           width: double.infinity,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.amberFlame),
+          child: GradientButton(
+            label: _downloading ? 'Downloading...' : 'Download report PDF',
+            icon: Icons.download,
+            loading: _downloading,
             onPressed: _downloading ? null : () => _downloadPdf(report.enrollmentId),
-            icon: _downloading
-                ? const SizedBox(
-              height: 18, width: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            )
-                : const Icon(Icons.download),
-            label: Text(_downloading ? 'Downloading...' : 'Download report PDF'),
           ),
         ),
       ],

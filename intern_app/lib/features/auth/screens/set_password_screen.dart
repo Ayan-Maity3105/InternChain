@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intern_app/features/home/screens/home_screen.dart';
+import 'package:intern_app/shared/widgets/gradient_button.dart';
 import 'package:intern_app/shared/widgets/main_nav_shell.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -100,7 +101,9 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                       const SizedBox(height: 28),
                       SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton(
+                        child: GradientButton(
+                          label: 'Set Password',
+                          loading: authState.status == AuthStatus.loading,
                           onPressed:
                               (_hasMinLength &&
                                   _hasNumber &&
@@ -111,16 +114,6 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
                                     .read(authProvider.notifier)
                                     .setPassword(_newPasswordController.text)
                               : null,
-                          child: authState.status == AuthStatus.loading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text('Save & continue'),
                         ),
                       ),
                     ],
