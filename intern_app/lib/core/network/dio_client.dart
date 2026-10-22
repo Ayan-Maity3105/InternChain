@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../constants/api_constants.dart';
 import '../navigation/navigation_service.dart';
 import '../../features/auth/screens/login_screen.dart';
+import 'dart:io' show Platform;
 
 class DioClient {
   static final FlutterSecureStorage _storage = const FlutterSecureStorage();
@@ -14,6 +15,7 @@ class DioClient {
         baseUrl: ApiConstants.baseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 10),
+        headers: {'X-Client-Platform': Platform.operatingSystem},
       ),
     );
 
