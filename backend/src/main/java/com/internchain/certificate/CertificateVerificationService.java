@@ -38,8 +38,9 @@ public class CertificateVerificationService {
         this.internshipEnrollmentRepository = internshipEnrollmentRepository;
     }
 
-    public VerificationResponse verify(String hash, String scannerIp, String userAgent) {
-        String deviceType = (userAgent != null && userAgent.toLowerCase().contains("mobile")) ? "Mobile" : "Desktop";
+    public VerificationResponse verify(String hash, String scannerIp, String userAgent, String clientPlatform) {
+        System.out.println("UA: " + userAgent);
+        String deviceType = detectDeviceType(userAgent, clientPlatform);
 
         boolean onChain = blockchainService.verifyHashOnChain(hash);
 
@@ -96,5 +97,18 @@ public class CertificateVerificationService {
                         log.getScannerIp(), log.getDeviceType(), log.getResult()
                 ))
                 .toList();
+    }
+
+    private String detectDeviceType(String userAgent, String clientPlatform) {
+        // our own apps state their platform explicitly
+        String platform = clientPlatform == null ? "" : clientPlatform.trim().toLowerCase();
+        if (platform.equals("android") || platform.equals("ios")) return "Mobile";
+        if (!platform.isEmpty()) return "Desktop";
+
+        if (userAgent == null) return "Desktop";
+        String ua = userAgent.toLowerCase();
+        boolean mobile = ua.contains("mobi") || ua.contains("android")
+                || ua.contains("iphone") || ua.contains("ipad") || ua.contains("ipod");
+        return mobile ? "Mobile" : "Desktop";
     }
 }
