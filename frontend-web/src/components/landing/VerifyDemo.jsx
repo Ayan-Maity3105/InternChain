@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, ShieldX, AlertTriangle, ScanLine } from "lucide-react";
-import { verifyCertificate } from "../../api/verifyApi";
+import { verifyCertificate, parseVerification } from "../../api/verifyApi";
 
 const MIN_SCAN_MS = 1600;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,20 +24,24 @@ export default function VerifyDemo() {
   const [input, setInput] = useState("");
   const [status, setStatus] = useState("idle"); // idle | scanning | verified | invalid | error
   const [result, setResult] = useState(null);
+  const [invalidMessage, setInvalidMessage] = useState("");
 
-  const handleVerify = async (e) => {
+    const handleVerify = async (e) => {
     e.preventDefault();
     const hash = extractHash(input);
     if (!hash) return;
     setStatus("scanning");
     setResult(null);
+    setInvalidMessage("");
     try {
       const [res] = await Promise.all([verifyCertificate(hash), wait(MIN_SCAN_MS)]);
-      if (res.data && res.data.valid === false) {
+      const { verified, message, certificate } = parseVerification(res.data);
+      if (!verified) {
+        setInvalidMessage(message);
         setStatus("invalid");
         return;
       }
-      setResult(res.data);
+      setResult(certificate);
       setStatus("verified");
     } catch (err) {
       await wait(MIN_SCAN_MS);
@@ -108,7 +112,7 @@ export default function VerifyDemo() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Paste certificate hash or QR link"
+            placeholder="Paste the certificate's SHA-256 hash"
             className="flex-1 min-w-0 bg-bg2 border border-white/[0.06] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-400/50"
           />
           <button
@@ -145,7 +149,7 @@ export default function VerifyDemo() {
           )}
           {status === "invalid" && (
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 text-sm text-red-400">
-              No matching certificate found for that hash. It may be invalid or tampered with.
+             {invalidMessage || "No matching certificate found for that hash. It may be invalid or tampered with."}
             </motion.p>
           )}
           {status === "error" && (

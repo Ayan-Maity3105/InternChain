@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Search, Copy, Check, ShieldCheck, ShieldX, AlertTriangle } from "lucide-react";
 import { getAllCertificates } from "../api/certificateApi";
-import { verifyCertificate } from "../api/verifyApi";
+import { verifyCertificate, parseVerification } from "../api/verifyApi";
 
 const PAGE_SIZE = 12;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,13 +90,13 @@ function Ledger() {
     }
   };
 
-  const handleVerify = async (c) => {
-    const hash = c.sha256Hash || c.transactionHash;
+    const handleVerify = async (c) => {
+    const hash = c.sha256Hash;
     setVerifyState((s) => ({ ...s, [c.id]: "checking" }));
     try {
       const [res] = await Promise.all([verifyCertificate(hash), wait(900)]);
-      const ok = !(res.data && res.data.valid === false);
-      setVerifyState((s) => ({ ...s, [c.id]: ok ? "verified" : "invalid" }));
+      const { verified } = parseVerification(res.data);
+      setVerifyState((s) => ({ ...s, [c.id]: verified ? "verified" : "invalid" }));
     } catch (err) {
       await wait(900);
       const code = err.response?.status;
@@ -140,7 +140,7 @@ function Ledger() {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold">Ledger</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Every issued certificate, newest first, with its SHA-256 hash.
+            Every issued certificate, with its SHA-256 hash.
           </p>
         </div>
         <div className="relative w-full sm:w-72">
@@ -220,7 +220,7 @@ function Ledger() {
 
                   <button
                     onClick={() => handleVerify(c)}
-                    disabled={state === "checking" || !(c.sha256Hash || c.transactionHash)}
+                    disabled={state === "checking" || !c.sha256Hash}
                     className="inline-flex items-center gap-2 text-xs font-medium border border-cyan-400/40 text-cyan-400 px-3 py-1.5 rounded-lg hover:bg-cyan-500/10 transition disabled:opacity-50"
                   >
                     {state === "checking" ? (
