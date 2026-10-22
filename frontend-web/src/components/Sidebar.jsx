@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Briefcase, Users, ArrowLeftRight,
   CheckSquare, MessageSquare, Sparkles, ShieldCheck, Menu, X,
-  Activity, Link2
+  Activity, Link2, ScanLine
 } from 'lucide-react'
 import Logo from './Logo'
 
@@ -31,6 +31,7 @@ const groups = [
     links: [
       { to: '/dashboard/certificates', label: 'Certificates', icon: ShieldCheck },
       { to: '/dashboard/ledger', label: 'Ledger', icon: Link2 },
+      { to: '/dashboard/audit-log', label: 'Audit Log', icon: ScanLine },
     ]
   }
 ]

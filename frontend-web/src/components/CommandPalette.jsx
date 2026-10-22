@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, LayoutDashboard, Briefcase, Users, ArrowLeftRight, CheckSquare,
-  Activity, MessageSquare, Sparkles, ShieldCheck, Link2, Building2,
+  Activity, MessageSquare, Sparkles, ShieldCheck, Link2, Building2, ScanLine
 } from "lucide-react";
 import { getInternships } from "../api/internshipApi";
 import { getInterns } from "../api/internApi";
@@ -22,6 +22,7 @@ const PAGES = [
   { title: "Certificates", to: "/dashboard/certificates", icon: ShieldCheck, keywords: "issue" },
   { title: "Ledger", to: "/dashboard/ledger", icon: Link2, keywords: "blockchain hash verify" },
   { title: "Company profile", to: "/dashboard/profile", icon: Building2, keywords: "settings account organisation" },
+  { title: "Audit log", to: "/dashboard/audit-log", icon: ScanLine, keywords: "scans verification activity security history" },
 ];
 
 const rank = (text, q) => {
