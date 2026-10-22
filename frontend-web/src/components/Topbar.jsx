@@ -10,8 +10,9 @@ function Topbar({ onSearch }) {
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
   const handleLogout = () => {
+    setOpen(false)
+    navigate('/', { replace: true })
     logout()
-    navigate('/login')
   }
 
   const goProfile = () => {

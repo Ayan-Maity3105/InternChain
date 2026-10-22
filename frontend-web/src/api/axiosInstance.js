@@ -17,7 +17,8 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const hadToken = !!localStorage.getItem('token')
+    if (error.response?.status === 401 && hadToken) {
       localStorage.removeItem('token')
       localStorage.removeItem('company')
       window.location.href = '/login'

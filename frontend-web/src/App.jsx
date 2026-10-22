@@ -20,14 +20,29 @@ import Insights from "./pages/Insights";
 import Ledger from "./pages/Ledger";
 import Profile from "./pages/Profile";
 import AuditLog from "./pages/AuditLog";
+import PublicOnlyRoute from "./routes/PublicOnlyRoute";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
+        <Route
+          path="/register"
+          element={
+            <PublicOnlyRoute>
+              <Register />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <PublicOnlyRoute>
+              <Login />
+            </PublicOnlyRoute>
+          }
+        />
 
         <Route
           path="/dashboard"
