@@ -33,6 +33,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/company/register",
                                 "/api/auth/**",
+                                "/api/intern/set-password",
                                 "/api/certificate/verify"
                         ).permitAll()
                         .anyRequest().authenticated()
