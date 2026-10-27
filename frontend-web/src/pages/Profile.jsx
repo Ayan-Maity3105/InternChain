@@ -201,9 +201,6 @@ function Profile() {
                 </div>
               </div>
             ))}
-          <p className="text-xs text-slate-500 mt-3">
-            Your login email can't be changed from here. The profile endpoint only accepts name, industry and size.
-          </p>
         </motion.div>
       </div>
     </div>
