@@ -79,10 +79,12 @@ public class CertificateController {
     @GetMapping("/verify")
     public ResponseEntity<VerificationResponse> verify(
             @RequestParam String hash,
+            @RequestHeader(value = "X-Client-Platform", required = false) String clientPlatform,
             HttpServletRequest request) {
         String scannerIp = request.getRemoteAddr();
         String userAgent = request.getHeader("User-Agent");
-        VerificationResponse response = certificateVerificationService.verify(hash, scannerIp, userAgent);
+        VerificationResponse response =
+                certificateVerificationService.verify(hash, scannerIp, userAgent, clientPlatform);
         return ResponseEntity.ok(response);
     }
 

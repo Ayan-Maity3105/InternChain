@@ -16,14 +16,33 @@ import Reports from "./pages/Reports";
 import Certificates from "./pages/Certificates";
 import AllCertificates from "./pages/AllCertificates";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import Insights from "./pages/Insights";
+import Ledger from "./pages/Ledger";
+import Profile from "./pages/Profile";
+import AuditLog from "./pages/AuditLog";
+import PublicOnlyRoute from "./routes/PublicOnlyRoute";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
+        <Route
+          path="/register"
+          element={
+            <PublicOnlyRoute>
+              <Register />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <PublicOnlyRoute>
+              <Login />
+            </PublicOnlyRoute>
+          }
+        />
 
         <Route
           path="/dashboard"
@@ -52,6 +71,12 @@ function App() {
 
           <Route path="certificates" element={<Certificates />} />
           <Route path="certificates/all" element={<AllCertificates />} />
+
+          <Route path="insights" element={<Insights />} />
+          <Route path="ledger" element={<Ledger />} />
+          <Route path="audit-log" element={<AuditLog />} />
+
+          <Route path="profile" element={<Profile />} />
         </Route>
       </Routes>
     </BrowserRouter>

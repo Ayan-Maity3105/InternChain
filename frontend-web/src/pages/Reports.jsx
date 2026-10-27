@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, X } from "lucide-react";
-import { getAllReports, getReportPdf } from "../api/reportApi";
+import { Download, X, Sparkles, ChevronDown, MessageSquarePlus } from "lucide-react";
+import { getAllReports, getReportPdf, generateReport } from "../api/reportApi";
 import { getInterns, getInternEnrollments } from "../api/internApi";
 import { getInternships } from "../api/internshipApi";
+import { getFeedback } from "../api/feedbackApi";
 
 const categoryPill = {
   EXCELLENT: "bg-emerald-500/10 text-emerald-400",
@@ -12,8 +14,11 @@ const categoryPill = {
   NEEDS_IMPROVEMENT: "bg-red-500/10 text-red-400",
 };
 
+const READY_PREVIEW = 5;
+
 function Reports() {
   const [reports, setReports] = useState([]);
+  const [readyList, setReadyList] = useState([]);
   const [internships, setInternships] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,12 +27,20 @@ function Reports() {
   const [sortOrder, setSortOrder] = useState("desc");
   const [selectedReport, setSelectedReport] = useState(null);
 
+  const [readyOpen, setReadyOpen] = useState(true);
+  const [showAllReady, setShowAllReady] = useState(false);
+  const [generatingId, setGeneratingId] = useState(null);
+  const [genError, setGenError] = useState("");
+  const navigate = useNavigate();
+
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     setLoading(true); setError("");
     try {
-      const [reportsRes, internsRes, internshipsRes] = await Promise.all([getAllReports(), getInterns(), getInternships()]);
+      const [reportsRes, internsRes, internshipsRes] = await Promise.all([
+        getAllReports(), getInterns(), getInternships(),
+      ]);
       setInternships(internshipsRes.data);
 
       const enrollmentResults = await Promise.all(
@@ -37,7 +50,13 @@ function Reports() {
       internsRes.data.forEach((intern, idx) => {
         enrollmentResults[idx].data.forEach((en) => {
           const internship = internshipsRes.data.find((ins) => ins.id === en.internshipId);
-          enrollmentMap[en.id] = { internName: intern.name, internshipTitle: internship?.title || "—", internshipId: internship?.id };
+          enrollmentMap[en.id] = {
+            enrollmentId: en.id,
+            status: en.status,
+            internName: intern.name,
+            internshipTitle: internship?.title || "—",
+            internshipId: internship?.id,
+          };
         });
       });
 
@@ -47,9 +66,39 @@ function Reports() {
         internshipTitle: enrollmentMap[r.enrollmentId]?.internshipTitle || "—",
         internshipId: enrollmentMap[r.enrollmentId]?.internshipId,
       })));
+
+      // enrollments that finished but have no report yet
+      const reportedIds = new Set(reportsRes.data.map((r) => r.enrollmentId));
+      const candidates = Object.values(enrollmentMap).filter(
+        (e) => (e.status === "COMPLETED" || e.status === "CERTIFICATE_ISSUED") && !reportedIds.has(e.enrollmentId)
+      );
+      const feedbackChecks = await Promise.all(
+        candidates.map((c) => getFeedback(c.enrollmentId).then(() => true).catch(() => false))
+      );
+      setReadyList(candidates.map((c, idx) => ({ ...c, hasFeedback: feedbackChecks[idx] })));
     } catch (err) {
       setError("Failed to load reports.");
     } finally { setLoading(false); }
+  };
+
+  const handleGenerate = async (item) => {
+    setGenError("");
+    setGeneratingId(item.enrollmentId);
+    try {
+      const res = await generateReport(item.enrollmentId);
+      const newReport = {
+        ...res.data,
+        enrollmentId: res.data.enrollmentId ?? item.enrollmentId,
+        internName: item.internName,
+        internshipTitle: item.internshipTitle,
+        internshipId: item.internshipId,
+      };
+      setReports((prev) => [newReport, ...prev]);
+      setReadyList((prev) => prev.filter((r) => r.enrollmentId !== item.enrollmentId));
+      setSelectedReport(newReport);
+    } catch (err) {
+      setGenError(err.response?.data?.message || "Failed to generate report. Please try again.");
+    } finally { setGeneratingId(null); }
   };
 
   const handleDownload = async (enrollmentId, e) => {
@@ -69,24 +118,130 @@ function Reports() {
   };
 
   const filtered = useMemo(() => {
-    let list = reports.filter((r) => {
+    const list = reports.filter((r) => {
       if (internshipFilter !== "ALL" && String(r.internshipId) !== internshipFilter) return false;
       if (categoryFilter !== "ALL" && r.category !== categoryFilter) return false;
       return true;
     });
-    return [...list].sort((a, b) => sortOrder === "desc" ? b.readinessScore - a.readinessScore : a.readinessScore - b.readinessScore);
+    return [...list].sort((a, b) =>
+      sortOrder === "desc" ? b.readinessScore - a.readinessScore : a.readinessScore - b.readinessScore
+    );
   }, [reports, internshipFilter, categoryFilter, sortOrder]);
 
-  const selectClass = "bg-bg2 border border-white/[0.06] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-400/50";
+  const visibleReady = showAllReady ? readyList : readyList.slice(0, READY_PREVIEW);
+  const selectClass =
+    "w-full sm:w-auto bg-bg2 border border-white/[0.06] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-400/50";
 
   return (
     <div>
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-        <h1 className="text-2xl font-bold">Reports</h1>
+        <h1 className="text-xl sm:text-2xl font-bold">Reports</h1>
         <p className="text-sm text-slate-400 mt-1">Readiness scores generated from real task performance.</p>
       </motion.div>
 
-      <div className="flex flex-wrap gap-2 mb-5">
+      {/* Ready to generate */}
+      {!loading && readyList.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card mb-5 overflow-hidden"
+        >
+          <button
+            onClick={() => setReadyOpen((o) => !o)}
+            className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.02] transition"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles size={16} className="text-cyan-400 shrink-0" />
+              <span className="font-semibold text-sm">Ready to generate</span>
+              <span className="pill bg-cyan-500/10 text-cyan-400">{readyList.length}</span>
+            </div>
+            <motion.div animate={{ rotate: readyOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
+              <ChevronDown size={16} className="text-slate-400" />
+            </motion.div>
+          </button>
+
+          <AnimatePresence initial={false}>
+            {readyOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="overflow-hidden"
+              >
+                <div className="px-4 pb-4 flex flex-col gap-2">
+                  {genError && <p className="text-red-400 text-sm">{genError}</p>}
+
+                  {visibleReady.map((item) => {
+                    const isGenerating = generatingId === item.enrollmentId;
+                    return (
+                      <div
+                        key={item.enrollmentId}
+                        className="flex items-center gap-3 flex-wrap bg-bg2 border border-white/[0.06] rounded-lg p-3"
+                      >
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-sm font-bold shrink-0">
+                          {item.internName?.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1 basis-40">
+                          <div className="text-sm font-semibold truncate">{item.internName}</div>
+                          <div className="text-xs text-slate-400 truncate">{item.internshipTitle}</div>
+                        </div>
+
+                        {item.hasFeedback ? (
+                          <button
+                            onClick={() => handleGenerate(item)}
+                            disabled={generatingId !== null}
+                            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:opacity-90 transition disabled:opacity-50"
+                          >
+                            {isGenerating ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                Analysing…
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles size={14} /> Generate report
+                              </>
+                            )}
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="pill bg-amber-500/10 text-amber-400">Feedback needed</span>
+                            <button
+                              onClick={() => navigate("/dashboard/feedback")}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium border border-cyan-400/40 text-cyan-400 px-3 py-1.5 rounded-lg hover:bg-cyan-500/10 transition"
+                            >
+                              <MessageSquarePlus size={13} /> Give feedback
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {generatingId !== null && (
+                    <p className="text-xs text-slate-500">
+                      The AI analysis can take a few seconds. Keep this page open.
+                    </p>
+                  )}
+
+                  {readyList.length > READY_PREVIEW && (
+                    <button
+                      onClick={() => setShowAllReady((s) => !s)}
+                      className="self-start text-xs text-cyan-400 hover:underline mt-1"
+                    >
+                      {showAllReady ? "Show fewer" : `Show ${readyList.length - READY_PREVIEW} more`}
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
+
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 mb-5">
         <select value={internshipFilter} onChange={(e) => setInternshipFilter(e.target.value)} className={selectClass}>
           <option value="ALL">All internships</option>
           {internships.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
@@ -104,14 +259,26 @@ function Reports() {
         </select>
       </div>
 
-      {loading && <div className="flex justify-center py-10"><div className="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" /></div>}
-      {error && <p className="text-red-400 text-sm">{error}</p>}
-      {!loading && !error && filtered.length === 0 && <p className="text-slate-400 text-sm">No reports match your filters.</p>}
+      {loading && (
+        <div className="flex justify-center py-10">
+          <div className="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
+      {error && <p className="text-red-400 text-sm mb-3">{error}</p>}
+
+      {!loading && !error && reports.length === 0 && readyList.length === 0 && (
+        <p className="text-slate-400 text-sm">
+          No reports yet. Complete an enrollment and submit mentor feedback to generate one.
+        </p>
+      )}
+      {!loading && !error && reports.length > 0 && filtered.length === 0 && (
+        <p className="text-slate-400 text-sm">No reports match your filters.</p>
+      )}
 
       <div className="flex flex-col gap-2">
         {filtered.map((r, idx) => (
           <motion.div
-            key={r.id}
+            key={r.id ?? r.enrollmentId}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.04 }}
@@ -130,7 +297,10 @@ function Reports() {
 
             <div className="flex-1 min-w-[140px]">
               <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 rounded-full" style={{ width: `${r.readinessScore}%` }} />
+                <div
+                  className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 rounded-full"
+                  style={{ width: `${r.readinessScore}%` }}
+                />
               </div>
             </div>
 
@@ -168,7 +338,9 @@ function Reports() {
             >
               <div className="flex justify-between items-start mb-1">
                 <h2 className="text-lg font-bold">{selectedReport.internName}'s Performance Report</h2>
-                <button onClick={() => setSelectedReport(null)} className="p-1 rounded-lg hover:bg-white/5"><X size={18} /></button>
+                <button onClick={() => setSelectedReport(null)} className="p-1 rounded-lg hover:bg-white/5">
+                  <X size={18} />
+                </button>
               </div>
               <p className="text-sm text-slate-400 mb-5">
                 {selectedReport.internshipTitle} · Generated {selectedReport.generatedAt?.split("T")[0]}
@@ -176,9 +348,12 @@ function Reports() {
 
               <div className="flex items-center gap-3 mb-5">
                 <div className="text-4xl font-bold" style={{ textShadow: "0 0 30px rgba(91,158,232,0.35)" }}>
-                  {selectedReport.readinessScore}<span className="text-lg text-slate-400">/100</span>
+                  {selectedReport.readinessScore}
+                  <span className="text-lg text-slate-400">/100</span>
                 </div>
-                <span className={`pill ${categoryPill[selectedReport.category]}`}>{selectedReport.category?.replace("_", " ")}</span>
+                <span className={`pill ${categoryPill[selectedReport.category]}`}>
+                  {selectedReport.category?.replace("_", " ")}
+                </span>
               </div>
 
               <div className="mb-4">
@@ -195,9 +370,16 @@ function Reports() {
               </div>
 
               <div className="flex justify-end gap-2">
-                <button onClick={() => setSelectedReport(null)} className="px-4 py-2 text-sm rounded-lg border border-white/10 text-slate-300 hover:bg-white/5 transition">Close</button>
-                <button onClick={(e) => handleDownload(selectedReport.enrollmentId, e)}
-                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:opacity-90 transition">
+                <button
+                  onClick={() => setSelectedReport(null)}
+                  className="px-4 py-2 text-sm rounded-lg border border-white/10 text-slate-300 hover:bg-white/5 transition"
+                >
+                  Close
+                </button>
+                <button
+                  onClick={(e) => handleDownload(selectedReport.enrollmentId, e)}
+                  className="px-4 py-2 text-sm font-semibold rounded-lg bg-gradient-to-r from-violet-500 to-cyan-500 text-white hover:opacity-90 transition"
+                >
                   Download PDF
                 </button>
               </div>

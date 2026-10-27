@@ -1,26 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intern_app/features/landing/screens/landing_screen.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../../shared/widgets/main_nav_shell.dart';
 import '../models/verification_result.dart';
 import 'qr_scanner_screen.dart';
 
-class VerificationResultScreen extends StatelessWidget {
+class VerificationResultScreen extends ConsumerWidget {
   final VerificationResult result;
   const VerificationResultScreen({super.key, required this.result});
 
+  Future<void> _handleDone(BuildContext context, WidgetRef ref) async {
+    final hasToken = await ref.read(authProvider.notifier).hasValidToken();
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => hasToken ? const MainNavShell() : const LandingScreen(),
+      ),
+          (route) => false,
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.inkBlack,
       body: SafeArea(
-        child: result.verified ? _buildVerified(context) : _buildNotVerified(context),
+        child: result.verified ? _buildVerified(context, ref) : _buildNotVerified(context, ref),
       ),
     );
   }
 
-  Widget _buildNotVerified(BuildContext context) {
+  Widget _buildNotVerified(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -30,20 +46,12 @@ class VerificationResultScreen extends StatelessWidget {
           const SizedBox(height: 20),
           Text('Certificate not verified', style: AppTextStyles.h2, textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text(
-            result.message,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMedium,
-          ),
+          Text(result.message, textAlign: TextAlign.center, style: AppTextStyles.bodyMedium),
           const SizedBox(height: 32),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () => Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LandingScreen()),
-                    (route) => false,
-              ),
+              onPressed: () => _handleDone(context, ref),
               child: const Text('Done'),
             ),
           ),
@@ -63,7 +71,7 @@ class VerificationResultScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildVerified(BuildContext context) {
+  Widget _buildVerified(BuildContext context, WidgetRef ref) {
     final cert = result.certificate!;
     final dateFmt = DateFormat('MMM yyyy');
 
@@ -102,11 +110,7 @@ class VerificationResultScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () => Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (_) => const LandingScreen()),
-                    (route) => false,
-              ),
+              onPressed: () => _handleDone(context, ref),
               child: const Text('Done'),
             ),
           ),

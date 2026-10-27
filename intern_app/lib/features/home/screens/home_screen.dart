@@ -39,16 +39,33 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: homeAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(
-            child: Text(
-              'Could not load your dashboard.\nPull down to retry.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium,
+          error: (err, stack) => RefreshIndicator(
+            onRefresh: () => _refresh(ref),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                SizedBox(height: MediaQuery.of(context).size.height * 0.3),
+                Center(
+                  child: Text(
+                    'Could not load your dashboard.\nPull down to retry.',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodyMedium,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: TextButton(
+                    onPressed: () => _refresh(ref),
+                    child: const Text('Retry'),
+                  ),
+                ),
+              ],
             ),
           ),
           data: (data) => RefreshIndicator(
-            onRefresh: () => ref.refresh(homeDataProvider.future),
+            onRefresh: () => _refresh(ref),
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
               children: [
                 _buildGreetingRow(context, data),
@@ -61,7 +78,9 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
                 _buildReportTeaser(reportAsync),
                 const SizedBox(height: 12),
-                _buildCertTeaser(certAsync), // wired properly once certificate module exists
+                _buildCertTeaser(
+                  certAsync,
+                ), // wired properly once certificate module exists
               ],
             ),
           ),
@@ -151,7 +170,9 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildStatusPill(String status) {
-    final color = status == 'ONGOING' ? AppColors.blueBell : AppColors.radioactiveGrass;
+    final color = status == 'ONGOING'
+        ? AppColors.blueBell
+        : AppColors.radioactiveGrass;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -166,11 +187,21 @@ class HomeScreen extends ConsumerWidget {
     final summary = data.taskSummary;
     return Row(
       children: [
-        Expanded(child: _statBox('Total', summary.total, AppColors.textPrimary)),
+        Expanded(
+          child: _statBox('Total', summary.total, AppColors.textPrimary),
+        ),
         const SizedBox(width: 12),
-        Expanded(child: _statBox('Done', summary.completed, AppColors.radioactiveGrass)),
+        Expanded(
+          child: _statBox(
+            'Done',
+            summary.completed,
+            AppColors.radioactiveGrass,
+          ),
+        ),
         const SizedBox(width: 12),
-        Expanded(child: _statBox('Pending', summary.pending, AppColors.amberFlame)),
+        Expanded(
+          child: _statBox('Pending', summary.pending, AppColors.amberFlame),
+        ),
       ],
     );
   }
@@ -185,7 +216,10 @@ class HomeScreen extends ConsumerWidget {
       ),
       child: Column(
         children: [
-          Text('$value', style: AppTextStyles.statNumber.copyWith(color: color)),
+          Text(
+            '$value',
+            style: AppTextStyles.statNumber.copyWith(color: color),
+          ),
           const SizedBox(height: 4),
           Text(label, style: AppTextStyles.bodySmall),
         ],
@@ -195,25 +229,61 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildReportTeaser(AsyncValue reportAsync) {
     return reportAsync.when(
-      loading: () => _teaserCard(title: 'Performance report', subtitle: 'Loading...', ready: false),
-      error: (_, __) => _teaserCard(title: 'Performance report', subtitle: 'Not yet generated', ready: false),
+      loading: () => _teaserCard(
+        title: 'Performance report',
+        subtitle: 'Loading...',
+        ready: false,
+      ),
+      error: (_, __) => _teaserCard(
+        title: 'Performance report',
+        subtitle: 'Not yet generated',
+        ready: false,
+      ),
       data: (report) => report == null
-          ? _teaserCard(title: 'Performance report', subtitle: 'Not yet generated', ready: false)
-          : _teaserCard(title: 'Performance report', subtitle: 'Ready to download', ready: true),
+          ? _teaserCard(
+              title: 'Performance report',
+              subtitle: 'Not yet generated',
+              ready: false,
+            )
+          : _teaserCard(
+              title: 'Performance report',
+              subtitle: 'Ready to download',
+              ready: true,
+            ),
     );
   }
 
   Widget _buildCertTeaser(AsyncValue certAsync) {
     return certAsync.when(
-      loading: () => _teaserCard(title: 'Certificate', subtitle: 'Loading...', ready: false),
-      error: (_, __) => _teaserCard(title: 'Certificate', subtitle: 'Not yet issued', ready: false),
+      loading: () => _teaserCard(
+        title: 'Certificate',
+        subtitle: 'Loading...',
+        ready: false,
+      ),
+      error: (_, __) => _teaserCard(
+        title: 'Certificate',
+        subtitle: 'Not yet issued',
+        ready: false,
+      ),
       data: (cert) => cert == null
-          ? _teaserCard(title: 'Certificate', subtitle: 'Not yet issued', ready: false)
-          : _teaserCard(title: 'Certificate', subtitle: 'Ready to download', ready: true),
+          ? _teaserCard(
+              title: 'Certificate',
+              subtitle: 'Not yet issued',
+              ready: false,
+            )
+          : _teaserCard(
+              title: 'Certificate',
+              subtitle: 'Ready to download',
+              ready: true,
+            ),
     );
   }
 
-  Widget _teaserCard({required String title, required String subtitle, required bool ready}) {
+  Widget _teaserCard({
+    required String title,
+    required String subtitle,
+    required bool ready,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
@@ -227,10 +297,20 @@ class HomeScreen extends ConsumerWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
-              Text(subtitle, style: AppTextStyles.bodySmall.copyWith(
-                color: ready ? AppColors.radioactiveGrass : AppColors.textSecondary,
-              )),
+              Text(
+                title,
+                style: AppTextStyles.bodyLarge.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: ready
+                      ? AppColors.radioactiveGrass
+                      : AppColors.textSecondary,
+                ),
+              ),
             ],
           ),
           Icon(
@@ -241,5 +321,12 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(homeDataProvider);
+    try {
+      await ref.read(homeDataProvider.future);
+    } catch (_) {} // error state is shown by the provider itself
   }
 }
