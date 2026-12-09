@@ -103,6 +103,20 @@ Java 21, Maven, MySQL, Ganache, Node.js, Flutter SDK
 ![Analytics](docs/screenshots/analytic1.png)
 ![Analytics](docs/screenshots/analytic2.png)
 ![Analytics](docs/screenshots/analytic3.png)
+### 8) Home Screen - Intern
+<img src="docs/screenshots/home-screen.png" alt="Intern app home" width="250">
+
+### 9) Task Screen - Intern
+<img src="docs/screenshots/task-screen.png" alt="Intern app task" width="250">
+
+### 10) Certificate Screen - Intern
+<img src="docs/screenshots/certificate-screen.png" alt="Intern app certificate" width="250">
+
+### 11) Verification Screen - Intern
+<img src="docs/screenshots/verification.png" alt="Intern app verify" width="250">
+
+## Documentation
+- [Project report](docs/InternChain_Report.pdf)
 
 ## Team
 
